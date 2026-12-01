@@ -23,6 +23,7 @@ import {
   parseCookiePreferences,
   serializeCookiePreferences,
 } from './lib/cookie-preferences.js';
+import { applyTheme, getInitialTheme, storeTheme } from './lib/theme.js';
 
 const AdminPage = lazy(() => import('./AdminPage.jsx'));
 const UserDashboard = lazy(() => import('./UserDashboard.jsx'));
@@ -79,6 +80,10 @@ function Header({ currentPath }) {
   const pathname = currentPath || getPagePathname();
   const isNative = isNativeApp();
   const [user, setUser] = useState(null);
+  const [theme, setTheme] = useState(() => getInitialTheme({
+    storage: window.localStorage,
+    mediaQuery: window.matchMedia('(prefers-color-scheme: dark)'),
+  }));
 
   useEffect(() => {
     if (!supabase) return undefined;
@@ -94,6 +99,13 @@ function Header({ currentPath }) {
     || user?.user_metadata?.full_name
     || user?.email?.split('@')[0]
     || 'Account';
+
+  function toggleTheme() {
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    setTheme(nextTheme);
+    applyTheme(nextTheme);
+    storeTheme(nextTheme, window.localStorage);
+  }
 
   return (
     <header className="site-header">
@@ -125,6 +137,24 @@ function Header({ currentPath }) {
             href={sitePath('/app')}
             aria-current={pathname === '/app' || pathname === '/android' ? 'page' : undefined}
           >Android app</a>
+          <button
+            className="theme-toggle"
+            type="button"
+            onClick={toggleTheme}
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+          >
+            {theme === 'dark' ? (
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                <circle cx="10" cy="10" r="3.25" />
+                <path d="M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.4 1.4M14.6 14.6 16 16M16 4l-1.4 1.4M5.4 14.6 4 16" />
+              </svg>
+            ) : (
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                <path d="M16.6 12.2A7 7 0 0 1 7.8 3.4 7 7 0 1 0 16.6 12.2Z" />
+              </svg>
+            )}
+          </button>
         </nav>
       </div>
     </header>

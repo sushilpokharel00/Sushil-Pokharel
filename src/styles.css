@@ -19,6 +19,17 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+:root[data-theme='dark'] {
+  color: #e7efeb;
+  background: #101714;
+  --ink: #e7efeb;
+  --muted: #aab7b1;
+  --line: #2b3833;
+  --accent: #82b59e;
+  --accent-dark: #9bc8b4;
+  color-scheme: dark;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -3588,4 +3599,85 @@ p {
   .cookie-category {
     padding: 12px;
   }
+}
+
+.theme-toggle {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #dfe7e2;
+  border-radius: 50%;
+  background: #fff;
+  color: #4c6258;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.theme-toggle:hover {
+  border-color: #b7c9bf;
+  background: #f3f7f4;
+  transform: translateY(-1px);
+}
+
+.theme-toggle svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:root[data-theme='dark'] .site-header,
+:root[data-theme='dark'] .site-footer,
+:root[data-theme='dark'] .cookie-consent-banner,
+:root[data-theme='dark'] .cookie-settings-dialog,
+:root[data-theme='dark'] .cookie-category,
+:root[data-theme='dark'] .theme-toggle,
+:root[data-theme='dark'] .maintenance-details,
+:root[data-theme='dark'] .maintenance-message {
+  border-color: var(--line);
+  background: #17201c;
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] body,
+:root[data-theme='dark'] .auth-page,
+:root[data-theme='dark'] .home-maintenance,
+:root[data-theme='dark'] .terms-main,
+:root[data-theme='dark'] .support-page,
+:root[data-theme='dark'] .status-page {
+  background: #101714;
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .header-nav,
+:root[data-theme='dark'] .brand,
+:root[data-theme='dark'] .footer-column,
+:root[data-theme='dark'] .footer-column a,
+:root[data-theme='dark'] .footer-bottom,
+:root[data-theme='dark'] .cookie-category span span,
+:root[data-theme='dark'] .maintenance-copy {
+  color: var(--muted);
+}
+
+:root[data-theme='dark'] .theme-toggle {
+  border-color: var(--line);
+  color: #c2d8ce;
+}
+
+:root[data-theme='dark'] .theme-toggle:hover {
+  border-color: #587565;
+  background: #223129;
+}
+
+:root[data-theme='dark'] .header-nav .header-account-link,
+:root[data-theme='dark'] .cookie-consent-secondary,
+:root[data-theme='dark'] .cookie-settings-trigger {
+  border-color: var(--line);
+  background: #1a251f;
+  color: var(--ink);
 }
