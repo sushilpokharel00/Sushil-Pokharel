@@ -34,3 +34,6 @@ verify_jwt = false
 
 [functions.sign-in-with-username]
 verify_jwt = false
+
+[functions.website-mcp]
+verify_jwt = false

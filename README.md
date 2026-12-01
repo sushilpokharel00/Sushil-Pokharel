@@ -187,6 +187,31 @@ Example input for `check_github_pages_routes`:
 
 Run its tests with `npm test`.
 
+## Hosted website MCP server
+
+The public website also has a read-only MCP endpoint hosted as a Supabase Edge
+Function. It exposes `get_website_overview`, `list_public_pages`, and
+`get_public_site_status`; it cannot read support requests, manage site settings,
+or grant administrator access. The existing stdio MCP server remains available
+for trusted local admin tasks.
+
+Deploy it to the configured Supabase project with:
+
+```powershell
+supabase functions deploy website-mcp --project-ref afbyphuozsdsajzngndq
+```
+
+Connect an MCP client using this Streamable HTTP endpoint:
+
+```text
+https://afbyphuozsdsajzngndq.supabase.co/functions/v1/website-mcp
+```
+
+Only the Supabase anon/publishable key is used to read public site status. No
+service-role key is required or exposed. Requests with an `Origin` header are
+accepted only from the official website origin; standard server-to-server MCP
+clients may connect without an `Origin` header.
+
 ## Account authentication
 
 The `/account` page supports username-and-email registration,
