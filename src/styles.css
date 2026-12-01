@@ -875,7 +875,8 @@ a:focus-visible {
   font-weight: 700;
 }
 
-.auth-field input {
+.auth-field input,
+.auth-field select {
   width: 100%;
   min-height: 48px;
   padding: 12px 14px;
@@ -888,7 +889,8 @@ a:focus-visible {
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
-.auth-field input:focus {
+.auth-field input:focus,
+.auth-field select:focus {
   border-color: #7f9f91;
   outline: 0;
   box-shadow: 0 0 0 3px rgba(127, 159, 145, 0.16);
@@ -1286,6 +1288,49 @@ a:focus-visible {
 
 .support-request-message {
   margin: 12px 0 0;
+}
+
+.support-ticket-meta {
+  margin: 7px 0 0;
+  color: #78877e;
+  font-size: 11px;
+  text-transform: capitalize;
+}
+
+.ticket-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #edf3ee;
+  color: #41634e !important;
+  font-size: 10px !important;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.ticket-status-in_progress {
+  background: #fff4dc;
+  color: #8b5a13 !important;
+}
+
+.ticket-status-resolved {
+  background: #e9f4ed;
+  color: #39704e !important;
+}
+
+.support-attachment-name,
+.support-attachment-link {
+  color: #406a54;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.support-attachment-link {
+  display: inline-flex;
+  margin-top: 12px;
+  font-weight: 700;
 }
 
 .support-reply {

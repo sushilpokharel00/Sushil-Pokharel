@@ -345,7 +345,10 @@ Super Admin-only policies, and `20261101160253_use_subscribers_table.sql` to
 preserve newsletter subscribers while renaming the private table to
 `subscribers`. Apply `20261102005646_dashboard_content_and_site_modes.sql` for
 post categories, private featured-image storage, live site modes, and the MFA-
-restricted administrator audit log.
+restricted administrator audit log. Apply
+`20261201160500_user_dashboard_profile_support.sql` to add profile contact
+details and categorized support tickets with priorities, statuses, and private
+image attachments.
 Do not expose database service-role credentials to the browser.
 
 The `/` route reads its maintenance heading and message from `site_settings`.
@@ -381,15 +384,17 @@ Supabase-managed `app_metadata` with an `aal2` (MFA-verified) session to perform
 administrative actions. The site never contains a service-role key. Do not
 grant the role through user-editable `user_metadata`.
 
-Signed-in users can submit private support requests at `/support` and view
-administrator replies there. MFA-verified Super Admins can answer requests
+Signed-in users can submit private support requests at `/support`, attach an
+image, track ticket status, and view administrator replies there. MFA-verified
+Super Admins can update ticket status and answer requests
 from `/admin`; the admin MCP tools can also list requests and save replies from
 a trusted local server. The web and Android app use the signed-in Supabase
 session with the same owner-scoped RLS policies; the service-role key is only
 used by the trusted local MCP server and is never shipped in the app.
 The online/offline indicator is a manually managed availability status, not
-real-time presence.
-Apply the support-request migration before using `/support` or the admin inbox.
+real-time presence. Apply all migrations, including
+`20261201160500_user_dashboard_profile_support.sql`, before using the updated
+profile fields or support inbox.
 The inbox and replies use the local MCP server; they do not send email.
 
 ## Platform setup

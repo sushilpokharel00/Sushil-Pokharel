@@ -248,7 +248,7 @@
 
 .user-metric-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 14px;
   margin: 24px 0;
 }
@@ -796,6 +796,93 @@
 }
 
 .admin-console-card .support-reply {
+  border-color: #365044;
+  background: #142b27;
+  color: #d7e8df;
+}
+
+.admin-reply-form select {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid #dfe5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #202a36;
+  font: inherit;
+}
+
+.admin-console-card .admin-reply-form select {
+  border-color: #35465b;
+  background: #0c1522;
+  color: #edf3fa;
+}
+
+:root[data-theme='dark'] .auth-page.dashboard-page,
+:root[data-theme='dark'] .dashboard-card.modern-user-dashboard,
+:root[data-theme='dark'] .auth-card.support-card {
+  border-color: var(--line);
+  background: #151e19;
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .user-dashboard-sidebar,
+:root[data-theme='dark'] .user-metric-grid article,
+:root[data-theme='dark'] .user-activity-chart,
+:root[data-theme='dark'] .dashboard-card.modern-user-dashboard .dashboard-panel,
+:root[data-theme='dark'] .support-request {
+  border-color: var(--line);
+  background: #19231e;
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .user-sidebar-brand,
+:root[data-theme='dark'] .user-sidebar-identity strong,
+:root[data-theme='dark'] .user-section-heading h2,
+:root[data-theme='dark'] .dashboard-card.modern-user-dashboard .dashboard-panel h2,
+:root[data-theme='dark'] .user-metric-grid article > strong,
+:root[data-theme='dark'] .support-request-heading h3,
+:root[data-theme='dark'] .auth-field label {
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .user-dashboard-nav a,
+:root[data-theme='dark'] .user-account-email,
+:root[data-theme='dark'] .user-section-heading > span,
+:root[data-theme='dark'] .user-metric-grid article > span,
+:root[data-theme='dark'] .user-metric-grid article > small,
+:root[data-theme='dark'] .user-week-day,
+:root[data-theme='dark'] .support-ticket-meta,
+:root[data-theme='dark'] .support-request-message,
+:root[data-theme='dark'] .support-empty {
+  color: var(--muted);
+}
+
+:root[data-theme='dark'] .user-dashboard-nav a:hover,
+:root[data-theme='dark'] .user-dashboard-nav a:focus-visible {
+  border-color: #3a5546;
+  background: #223129;
+  color: #c8e5d4;
+}
+
+:root[data-theme='dark'] .auth-field input,
+:root[data-theme='dark'] .auth-field textarea,
+:root[data-theme='dark'] .auth-field select,
+:root[data-theme='dark'] .admin-reply-form select {
+  border-color: var(--line);
+  background: #101714;
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .user-week-chart {
+  background: #151e19;
+}
+
+:root[data-theme='dark'] .user-week-bar-track {
+  background: #26372d;
+}
+
+:root[data-theme='dark'] .support-reply {
   border-color: #365044;
   background: #142b27;
   color: #d7e8df;

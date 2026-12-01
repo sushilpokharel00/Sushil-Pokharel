@@ -18,6 +18,7 @@ export default function AdminPage() {
   const [settings, setSettings] = useState(defaultSettings);
   const [requests, setRequests] = useState([]);
   const [replyDrafts, setReplyDrafts] = useState({});
+  const [statusDrafts, setStatusDrafts] = useState({});
   const [requestsLoading, setRequestsLoading] = useState(false);
   const [replyingTo, setReplyingTo] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,11 +37,20 @@ export default function AdminPage() {
     try {
       const { data, error } = await supabase
         .from('support_requests')
-        .select('id, requester_email, subject, message, admin_reply, created_at, replied_at')
+        .select('id, requester_email, subject, message, admin_reply, created_at, replied_at, category, priority, status, attachment_path')
         .order('created_at', { ascending: false })
         .limit(100);
       if (error) throw error;
-      setRequests(data);
+      const withAttachments = await Promise.all(data.map(async (request) => {
+        if (!request.attachment_path) return { ...request, attachment_url: '' };
+        const { data: file, error: fileError } = await supabase.storage
+          .from('support-attachments')
+          .createSignedUrl(request.attachment_path, 3600);
+        if (fileError) throw fileError;
+        return { ...request, attachment_url: file.signedUrl };
+      }));
+      setRequests(withAttachments);
+      setStatusDrafts(Object.fromEntries(withAttachments.map((request) => [request.id, request.status])));
     } finally {
       setRequestsLoading(false);
     }
@@ -149,9 +159,13 @@ export default function AdminPage() {
     try {
       const { data, error } = await supabase
         .from('support_requests')
-        .update({ admin_reply: reply, replied_at: new Date().toISOString() })
+        .update({
+          admin_reply: reply,
+          replied_at: new Date().toISOString(),
+          status: statusDrafts[request.id] ?? request.status,
+        })
         .eq('id', request.id)
-        .select('id, admin_reply, replied_at')
+        .select('id, admin_reply, replied_at, status')
         .single();
       if (error) throw error;
 
@@ -347,10 +361,18 @@ export default function AdminPage() {
                 <li className="support-request" key={request.id}>
                   <div className="support-request-heading">
                     <h3>{request.subject}</h3>
-                    <span>{request.admin_reply ? 'Replied' : 'Awaiting reply'}</span>
+                    <span className={`ticket-status ticket-status-${request.status}`}>
+                      {request.status === 'in_progress' ? 'In progress' : request.status === 'resolved' ? 'Resolved' : 'Open'}
+                    </span>
                   </div>
                   <p className="support-request-email">{request.requester_email}</p>
+                  <p className="support-ticket-meta">{request.category} · {request.priority} priority</p>
                   <p className="support-request-message">{request.message}</p>
+                  {request.attachment_url && (
+                    <a className="support-attachment-link" href={request.attachment_url} target="_blank" rel="noreferrer">
+                      View attached file
+                    </a>
+                  )}
                   {request.admin_reply && (
                     <div className="support-reply">
                       <strong>Latest reply · {request.replied_at ? new Date(request.replied_at).toLocaleString() : 'sent'}</strong>
@@ -359,6 +381,16 @@ export default function AdminPage() {
                   )}
                   <time dateTime={request.created_at}>{new Date(request.created_at).toLocaleString()}</time>
                   <form className="admin-reply-form" onSubmit={(event) => handleReply(event, request)}>
+                    <label htmlFor={`admin-ticket-status-${request.id}`}>Ticket status</label>
+                    <select
+                      id={`admin-ticket-status-${request.id}`}
+                      value={statusDrafts[request.id] ?? request.status}
+                      onChange={(event) => setStatusDrafts((current) => ({ ...current, [request.id]: event.target.value }))}
+                    >
+                      <option value="open">Open</option>
+                      <option value="in_progress">In progress</option>
+                      <option value="resolved">Resolved</option>
+                    </select>
                     <label htmlFor={`admin-reply-${request.id}`}>
                       {request.admin_reply ? 'Update reply' : 'Write a reply'}
                     </label>

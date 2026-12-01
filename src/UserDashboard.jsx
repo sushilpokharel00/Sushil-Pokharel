@@ -17,6 +17,9 @@ const emptyProfile = {
   username: '',
   full_name: '',
   avatar_path: null,
+  phone_number: '',
+  emergency_contact: '',
+  address: '',
   email_notifications: true,
   newsletter_enabled: false,
 };
@@ -29,9 +32,11 @@ export default function UserDashboard() {
   const [state, setState] = useState('loading');
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(emptyProfile);
+  const [emailDraft, setEmailDraft] = useState('');
   const [posts, setPosts] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
   const [activity, setActivity] = useState([]);
+  const [activeTickets, setActiveTickets] = useState(0);
   const [hasVerifiedAuthenticator, setHasVerifiedAuthenticator] = useState(false);
   const [editingPost, setEditingPost] = useState(null);
   const [selectedPostImage, setSelectedPostImage] = useState(null);
@@ -79,8 +84,9 @@ export default function UserDashboard() {
     if (factorsError) throw factorsError;
     setHasVerifiedAuthenticator(factors.totp.some((factor) => factor.status === 'verified'));
     setUser(currentUser);
-    const [profileResult, postResult, announcementResult, activityResult] = await Promise.all([
-      supabase.from('profiles').select('username, full_name, avatar_path, email_notifications, newsletter_enabled')
+    setEmailDraft(currentUser.email ?? '');
+    const [profileResult, postResult, announcementResult, activityResult, supportResult] = await Promise.all([
+      supabase.from('profiles').select('username, full_name, avatar_path, phone_number, emergency_contact, address, email_notifications, newsletter_enabled')
         .eq('user_id', currentUser.id).maybeSingle(),
       supabase.from('user_posts').select('id, title, content, category, featured_image_path, status, moderation_note, featured, created_at, updated_at')
         .eq('user_id', currentUser.id).order('updated_at', { ascending: false }).limit(50),
@@ -88,8 +94,10 @@ export default function UserDashboard() {
         .eq('published', true).order('published_at', { ascending: false }).limit(20),
       supabase.from('user_activity').select('id, event, created_at')
         .eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(100),
+      supabase.from('support_requests').select('id', { count: 'exact', head: true })
+        .neq('status', 'resolved'),
     ]);
-    for (const result of [profileResult, postResult, announcementResult, activityResult]) {
+    for (const result of [profileResult, postResult, announcementResult, activityResult, supportResult]) {
       if (result.error) throw result.error;
     }
     const postsWithImages = await Promise.all(postResult.data.map(async (post) => {
@@ -107,6 +115,7 @@ export default function UserDashboard() {
     setPosts(postsWithImages);
     setAnnouncements(announcementResult.data);
     setActivity(activityResult.data);
+    setActiveTickets(supportResult.count ?? 0);
     setState(currentUser.app_metadata?.role === 'super_admin' ? 'admin' : 'ready');
   }
 
@@ -125,6 +134,29 @@ export default function UserDashboard() {
     setNotice({ kind: 'error', text: error?.message || fallback });
   }
 
+  async function saveEmail(event) {
+    event.preventDefault();
+    const nextEmail = emailDraft.trim();
+    if (!nextEmail || nextEmail.toLowerCase() === user.email?.toLowerCase()) {
+      setNotice({ kind: 'error', text: 'Enter a different email address before requesting a change.' });
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    try {
+      const { error } = await supabase.auth.updateUser({ email: nextEmail });
+      if (error) throw error;
+      setNotice({
+        kind: 'success',
+        text: 'Check your inbox to confirm the email change. Your sign-in email stays the same until verification is complete.',
+      });
+    } catch (error) {
+      reportError(error, 'Could not request an email change.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function saveProfile(event) {
     event.preventDefault();
     const usernameError = getUsernameError(profile.username);
@@ -139,6 +171,9 @@ export default function UserDashboard() {
         user_id: user.id,
         username: normalizeUsername(profile.username),
         full_name: profile.full_name.trim(),
+        phone_number: profile.phone_number.trim(),
+        emergency_contact: profile.emergency_contact.trim(),
+        address: profile.address.trim(),
         email_notifications: profile.email_notifications,
       }, { onConflict: 'user_id' });
       if (error) throw error;
@@ -384,7 +419,7 @@ export default function UserDashboard() {
   } else if (state === 'admin') {
     content = <p>Your account has the Super Admin role. Open the <a href={sitePath('/admin')}>admin dashboard</a>.</p>;
   } else if (state === 'error') {
-    content = <p>We could not load your dashboard. Confirm the platform migration is applied and try again.</p>;
+    content = <p>We could not load your dashboard. Confirm the latest platform and profile-support migrations are applied and try again.</p>;
   } else {
     const metrics = getPersonalMetrics(posts, activity);
     const activityWeek = getActivityWeek(activity);
@@ -411,6 +446,7 @@ export default function UserDashboard() {
               <a href="#overview">Overview</a>
               <a href="#profile">Profile &amp; preferences</a>
               <a href="#posts">Your posts</a>
+              <a href={sitePath('/support')}>Support tickets</a>
               <a href="#updates">Platform updates</a>
               <a href="#security">Account security</a>
             </nav>
@@ -437,6 +473,7 @@ export default function UserDashboard() {
               <article><span>Published</span><strong>{metrics.publishedPosts}</strong><small>Visible to the community</small></article>
               <article><span>Under review</span><strong>{metrics.inReviewPosts}</strong><small>Awaiting an administrator</small></article>
               <article><span>Drafts</span><strong>{metrics.drafts}</strong><small>Ready when you are</small></article>
+              <article><span>Active support tickets</span><strong>{activeTickets}</strong><small><a href={sitePath('/support')}>Open support inbox</a></small></article>
             </div>
             <section className="user-activity-chart" aria-labelledby="activity-chart-title">
               <div className="user-section-heading">
@@ -463,6 +500,16 @@ export default function UserDashboard() {
                 </label>
                 <span>JPG, PNG, or WebP; up to 2 MB.</span>
               </div>
+              <form className="auth-form" onSubmit={saveEmail}>
+                <div className="auth-field">
+                  <label htmlFor="profile-email">Email address</label>
+                  <input id="profile-email" type="email" autoComplete="email" value={emailDraft} onChange={(event) => setEmailDraft(event.target.value)} required />
+                  <span>A confirmation link is required before a new sign-in email takes effect.</span>
+                </div>
+                <button className="auth-secondary" type="submit" disabled={busy || emailDraft.trim().toLowerCase() === user.email?.toLowerCase()}>
+                  Request email change
+                </button>
+              </form>
               <form className="auth-form" onSubmit={saveProfile}>
                 <div className="auth-field">
                   <label htmlFor="profile-username">Username</label>
@@ -471,6 +518,18 @@ export default function UserDashboard() {
                 <div className="auth-field">
                   <label htmlFor="profile-name">Display name</label>
                   <input id="profile-name" value={profile.full_name} maxLength={100} onChange={(event) => setProfile((current) => ({ ...current, full_name: event.target.value }))} />
+                </div>
+                <div className="auth-field">
+                  <label htmlFor="profile-phone">Phone number</label>
+                  <input id="profile-phone" type="tel" autoComplete="tel" maxLength={40} value={profile.phone_number} onChange={(event) => setProfile((current) => ({ ...current, phone_number: event.target.value }))} />
+                </div>
+                <div className="auth-field">
+                  <label htmlFor="profile-emergency-contact">Emergency contact</label>
+                  <input id="profile-emergency-contact" autoComplete="off" maxLength={160} value={profile.emergency_contact} onChange={(event) => setProfile((current) => ({ ...current, emergency_contact: event.target.value }))} />
+                </div>
+                <div className="auth-field">
+                  <label htmlFor="profile-address">Address</label>
+                  <textarea id="profile-address" autoComplete="street-address" rows={3} maxLength={500} value={profile.address} onChange={(event) => setProfile((current) => ({ ...current, address: event.target.value }))} />
                 </div>
                 <label className="admin-checkbox">
                   <input type="checkbox" checked={profile.email_notifications} onChange={(event) => setProfile((current) => ({ ...current, email_notifications: event.target.checked }))} />
