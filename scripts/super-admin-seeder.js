@@ -1,6 +1,6 @@
 import { getPasswordPolicyError } from '../src/lib/password-policy.js';
 
-export const DEFAULT_SUPER_ADMIN_EMAIL = 'admin@sushilpokharel00.com.np';
+export const DEFAULT_SUPER_ADMIN_EMAIL = 'pokharelsushil242@gmail.com';
 const MAX_USERS = 5000;
 
 function getProjectUrl(value) {
