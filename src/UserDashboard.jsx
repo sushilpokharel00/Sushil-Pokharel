@@ -376,7 +376,7 @@ export default function UserDashboard() {
 
   let content;
   if (state === 'loading') {
-    content = <p role="status">Loading your account…</p>;
+    content = null;
   } else if (state === 'unconfigured') {
     content = <p>Account services are not configured. Contact the site administrator.</p>;
   } else if (state === 'signed-out') {

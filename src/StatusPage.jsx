@@ -173,7 +173,7 @@ export default function StatusPage({ Header, Footer }) {
               onClick={() => setRefreshToken((current) => current + 1)}
               disabled={refreshing}
             >
-              {refreshing ? 'Checking…' : 'Refresh status'}
+              Refresh status
             </button>
           </header>
 

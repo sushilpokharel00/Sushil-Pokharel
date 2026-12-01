@@ -169,12 +169,7 @@ export default function AdminPage() {
 
   let content;
   if (access === 'checking') {
-    content = (
-      <div className="auth-loading" role="status">
-        <span className="loading-spinner" aria-hidden="true" />
-        <span>Checking administrator access…</span>
-      </div>
-    );
+    content = null;
   } else if (access === 'unconfigured') {
     content = (
       <>
@@ -340,7 +335,7 @@ export default function AdminPage() {
               <h2 id="admin-support-title">Support requests</h2>
             </div>
             <button className="auth-secondary" type="button" onClick={() => loadSupportRequests().catch((error) => setNotice({ kind: 'error', text: error.message || 'Could not refresh support requests.' }))} disabled={requestsLoading}>
-              {requestsLoading ? 'Refreshing…' : 'Refresh inbox'}
+              Refresh inbox
             </button>
           </div>
           <p className="auth-description">Review each request and reply here. Replies appear in the requester’s signed-in support inbox. The MCP inbox tools are also available for trusted local administration.</p>

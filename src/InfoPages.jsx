@@ -615,7 +615,7 @@ export function PublicPostsPage({ Header, Footer }) {
       description="Posts submitted by users and approved by the site administrator."
       path="/posts"
     >
-      {state === 'loading' && <p role="status">Loading published posts…</p>}
+      {state === 'loading' && null}
       {state === 'unconfigured' && <p>Published posts are temporarily unavailable.</p>}
       {state === 'error' && <p role="alert">Published posts could not be loaded. Please try again later.</p>}
       {state === 'ready' && posts.length === 0 && <p>There are no published posts yet.</p>}

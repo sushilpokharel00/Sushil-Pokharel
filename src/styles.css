@@ -710,46 +710,6 @@ a:focus-visible {
     #f7f8fa;
 }
 
-.auth-loading,
-.support-loading {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  color: #66746d;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.auth-loading {
-  min-height: 110px;
-  justify-content: center;
-  padding: 18px;
-  border: 1px solid #edf0ed;
-  border-radius: 12px;
-  background: #fbfcfb;
-}
-
-.loading-spinner {
-  width: 22px;
-  height: 22px;
-  flex: 0 0 auto;
-  border: 2px solid #dce8e0;
-  border-top-color: #426b5e;
-  border-radius: 50%;
-  animation: loading-spin 750ms linear infinite;
-}
-
-@keyframes loading-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .loading-spinner {
-    animation: none;
-  }
-}
 
 .auth-layout {
   width: min(100%, 970px);

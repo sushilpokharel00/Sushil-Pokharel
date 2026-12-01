@@ -252,11 +252,11 @@ export default function AdminPlatformPanel() {
           <h2 id="admin-platform-title">Platform dashboard</h2>
         </div>
         <button className="auth-secondary" type="button" onClick={loadData} disabled={loading || busy}>
-          {loading ? 'Refreshing…' : 'Refresh dashboard'}
+          Refresh dashboard
         </button>
       </header>
       {notice && <p className={`auth-notice ${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'}>{notice.text}</p>}
-      {loading ? <p role="status">Loading platform metrics…</p> : (
+      {loading ? null : (
         <>
           <div className="admin-metric-grid">
             {[

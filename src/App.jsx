@@ -195,14 +195,6 @@ function Footer() {
   );
 }
 
-function PageLoading() {
-  return (
-    <main className="auth-page">
-      <section className="auth-card" role="status">Loading your secure dashboard…</section>
-    </main>
-  );
-}
-
 function Section({ id, title, children }) {
   return (
     <section className="terms-section" id={id}>
@@ -1226,13 +1218,13 @@ function DashboardGate({ isAdmin, children }) {
       </main>
     );
   }
-  return <PageLoading />;
+  return null;
 }
 
 export default function App() {
   const [pageLocation, setPageLocation] = useState(getPageLocation);
   const { pathname, search } = pageLocation;
-  const [siteMode, setSiteMode] = useState(() => (supabase ? 'loading' : 'live'));
+  const [siteMode, setSiteMode] = useState('live');
   const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
   const [cookieConsent, setCookieConsent] = useState(() => {
     try {
@@ -1384,7 +1376,7 @@ export default function App() {
     pageContent = (
       <>
         <Header currentPath={pathname} />
-        <Suspense fallback={<PageLoading />}>
+        <Suspense fallback={null}>
           <DashboardGate key={pathname} isAdmin>
             <AdminPage />
           </DashboardGate>
@@ -1404,7 +1396,7 @@ export default function App() {
     pageContent = (
       <>
         <Header currentPath={pathname} />
-        <Suspense fallback={<PageLoading />}>
+        <Suspense fallback={null}>
           <DashboardGate key={pathname}>
             <UserDashboard />
           </DashboardGate>
@@ -1455,9 +1447,7 @@ export default function App() {
   }
 
   const adminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
-  if (!adminRoute && siteMode === 'loading') {
-    pageContent = <PageLoading />;
-  } else if (!adminRoute && siteMode !== 'live') {
+  if (!adminRoute && siteMode !== 'live') {
     pageContent = <MaintenancePage key={siteMode} />;
   }
 

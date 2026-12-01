@@ -533,12 +533,7 @@ export default function AuthPage({
       </>
     );
   } else if (screen === 'loading') {
-    content = (
-      <div className="auth-loading" role="status">
-        <span className="loading-spinner" aria-hidden="true" />
-        <span>Securely checking your sign-in session…</span>
-      </div>
-    );
+    content = null;
   } else if (screen === 'sign-up') {
     content = (
       <>

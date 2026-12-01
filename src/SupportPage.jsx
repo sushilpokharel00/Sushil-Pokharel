@@ -7,15 +7,6 @@ function setPageMetadata(title, description) {
   document.querySelector('meta[name="description"]')?.setAttribute('content', description);
 }
 
-function LoadingState({ children }) {
-  return (
-    <div className="support-loading" role="status">
-      <span className="loading-spinner" aria-hidden="true" />
-      <span>{children}</span>
-    </div>
-  );
-}
-
 export default function SupportPage() {
   const [state, setState] = useState('loading');
   const [requests, setRequests] = useState([]);
@@ -119,7 +110,7 @@ export default function SupportPage() {
 
   let content;
   if (state === 'loading') {
-    content = <LoadingState>Loading your support inbox…</LoadingState>;
+    content = null;
   } else if (state === 'unconfigured') {
     content = <p className="auth-description">Account support is unavailable because sign-in has not been configured.</p>;
   } else if (state === 'signed-out') {
