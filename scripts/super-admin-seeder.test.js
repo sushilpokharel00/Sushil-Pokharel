@@ -46,7 +46,7 @@ test('creates the configured Super Admin through Supabase Auth with a strong sec
   });
 
   assert.equal(result.action, 'created');
-  assert.equal(result.email, 'pokharelsushil242@gmail.com');
+  assert.equal(result.email, 'admin@sushilpokharel00.com.np');
   assert.deepEqual(calls.create, [{
     email: DEFAULT_SUPER_ADMIN_EMAIL,
     password: environment.SUPER_ADMIN_PASSWORD,
