@@ -25,9 +25,9 @@ function PageIntro({ eyebrow, title, description, updated }) {
   );
 }
 
-function PolicySection({ title, children }) {
+function PolicySection({ id, title, children }) {
   return (
-    <section className="info-section">
+    <section className="info-section" id={id}>
       <h2>{title}</h2>
       {children}
     </section>
@@ -138,24 +138,8 @@ export function PrivacyPage({ Header, Footer }) {
         <p>
           You can review or change your choices at any time using Cookie
           settings in the footer. You can also manage ad personalization in{' '}
-          <a href="https://adssettings.google.com/" target="_blank" rel="noreferrer">
-            Google Ads Settings
-          </a>
-          . Browser controls can also remove stored cookies. Where applicable,
-          Google’s consent choices or messaging may be presented for advertising
-          technologies.
-        </p>
-        <p>
-          For more details about how Google uses data from sites and apps that
-          use its services, see{' '}
-          <a
-            href="https://policies.google.com/technologies/partner-sites"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Google’s partner-site privacy information
-          </a>
-          .
+          <a href="https://adssettings.google.com/" target="_blank" rel="noreferrer">Google Ads Settings</a>.
+          Browser controls can also remove stored cookies.
         </p>
       </PolicySection>
       <PolicySection title="Why information is used">
@@ -171,8 +155,7 @@ export function PrivacyPage({ Header, Footer }) {
           Resend delivers newsletter emails. Google provides advertising
           services. Website hosting and delivery providers may process
           technical request data. These providers handle information under
-          their own privacy notices and service terms and may process it in
-          countries other than Nepal.
+          their own privacy notices and terms.
         </p>
       </PolicySection>
       <PolicySection title="Retention and account deletion">
@@ -180,10 +163,7 @@ export function PrivacyPage({ Header, Footer }) {
           Account and support information is kept while it is needed to provide
           the relevant features, meet legal obligations, and protect the
           service. You can request deletion of your account from the account
-          page. Deleting your account also removes its associated support
-          requests from the active database; limited copies may remain
-          temporarily in provider backups or records retained where required by
-          law.
+          page. Limited copies may remain temporarily in provider backups.
         </p>
       </PolicySection>
       <PolicySection title="Your choices and rights">
@@ -191,25 +171,150 @@ export function PrivacyPage({ Header, Footer }) {
           Depending on where you live, you may have rights to access, correct,
           delete, or restrict certain personal information. You can manage your
           account from the <a href={sitePath('/account/security')}>account security page</a> or
-          contact me at <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
-          You may also stop using the site and manage browser or advertising
-          settings as described above.
+          contact me at <a href="mailto:support@sushilpokharel00.com.np">support@sushilpokharel00.com.np</a>.
         </p>
       </PolicySection>
       <PolicySection title="Children’s privacy and security">
         <p>
           The website is not designed to collect personal information from
-          children under 13, and I do not knowingly seek such information.
-          Reasonable measures are used to protect information, but no internet
-          transmission or storage method can be guaranteed completely secure.
+          children under 13. Reasonable measures are used to protect information,
+          but no internet transmission or storage method can be guaranteed
+          completely secure.
         </p>
       </PolicySection>
       <PolicySection title="Changes and contact">
         <p>
-          This policy may be updated as the site or its services change. The
-          date above identifies the current version. Questions or privacy
-          requests can be sent to <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
+          This policy may be updated as the site or its services change.
+          Questions or privacy requests can be sent to
+          <a href="mailto:support@sushilpokharel00.com.np"> support@sushilpokharel00.com.np</a>.
         </p>
+      </PolicySection>
+    </InfoLayout>
+  );
+}
+
+export function ExtensionPrivacyPage({ Header, Footer }) {
+  return (
+    <InfoLayout
+      Header={Header}
+      Footer={Footer}
+      eyebrow="POKHARELSUITE PRO"
+      title="PokharelSuite Pro Privacy Policy"
+      description="A dedicated privacy policy for the PokharelSuite Pro Chrome extension and its account-related website features."
+      updated="December 2, 2026"
+      path="/extension-privacy-policy"
+    >
+      <aside className="policy-verification-note" aria-label="Policy verification status">
+        <strong>Implementation status:</strong> This repository does not contain the PokharelSuite Pro
+        Chrome extension package, <code>manifest.json</code>, or extension source. Sections that describe
+        extension behavior are therefore limited to what can be verified here. Items marked as
+        <strong> Developer verification required</strong> must be confirmed before store submission.
+      </aside>
+      <nav className="policy-toc" aria-label="Privacy policy table of contents">
+        <h2>Table of contents</h2>
+        <ol>
+          {[
+            ['introduction', 'Introduction'],
+            ['scope', 'Scope'],
+            ['collect', 'Information we collect'],
+            ['do-not-collect', 'Information we do not collect'],
+            ['downloader', 'Media downloader'],
+            ['converter', 'Media converter'],
+            ['ad-blocker', 'Ad blocker'],
+            ['qr-code', 'QR code generator'],
+            ['utilities', 'Additional utilities'],
+            ['account', 'Account information'],
+            ['permissions', 'Browser permissions'],
+            ['cookies', 'Cookies'],
+            ['analytics', 'Analytics'],
+            ['third-party', 'Third-party services'],
+            ['sharing', 'Sharing and disclosure'],
+            ['retention', 'Storage and retention'],
+            ['security', 'Data security'],
+            ['rights', 'User rights'],
+            ['children', 'Children’s privacy'],
+            ['changes', 'Changes'],
+            ['contact', 'Contact'],
+          ].map(([id, title]) => <li key={id}><a href={`#${id}`}>{title}</a></li>)}
+        </ol>
+      </nav>
+      <div className="policy-effective">
+        <span><strong>Effective date:</strong> December 2, 2026</span>
+        <span><strong>Last updated:</strong> December 2, 2026</span>
+      </div>
+      <PolicySection id="introduction" title="1. Introduction">
+        <p>This Privacy Policy describes the privacy practices applicable to PokharelSuite Pro, developed by Sushil Pokharel and published through the official website <a href="https://sushilpokharel00.com.np">sushilpokharel00.com.np</a>. It is intended to provide a clear account of local and server-side processing for the extension and its account-related features.</p>
+      </PolicySection>
+      <PolicySection id="scope" title="2. Scope of This Privacy Policy">
+        <p>This policy covers the PokharelSuite Pro extension, including its account section and stated tools. It does not extend to websites you visit, independent third-party applications, or services that operate under their own policies. The extension must use this policy URL: <a href="https://sushilpokharel00.com.np/extension-privacy-policy">https://sushilpokharel00.com.np/extension-privacy-policy</a>.</p>
+      </PolicySection>
+      <PolicySection id="collect" title="3. Information We Collect">
+        <ul>
+          <li><strong>Account information when supplied:</strong> Supabase-based account features in this repository use an email address and optional account profile fields such as name, username, phone number, address, emergency contact, and avatar. Developer verification is required to confirm whether these fields are used by PokharelSuite Pro itself.</li>
+          <li><strong>Support information:</strong> support requests may include a subject, message, account identifier, email address, and optional attachment.</li>
+          <li><strong>Technical and usage information:</strong> the website may process requested pages and network/hosting information needed to deliver and secure services. Consent-based daily page analytics are described below.</li>
+        </ul>
+      </PolicySection>
+      <PolicySection id="do-not-collect" title="4. Information We Do Not Collect">
+        <ul>
+          <li>This page does not claim that the extension collects information unless the packaged extension implementation and declared permissions confirm it.</li>
+          <li>Account passwords are handled through Supabase Auth and are not represented here as readable data stored by the website or developer.</li>
+          <li><strong>Developer verification required:</strong> whether the extension collects or stores media files, URLs, QR inputs, browsing history, ad-filter settings, keystrokes, or personal communications.</li>
+        </ul>
+      </PolicySection>
+      <PolicySection id="downloader" title="5. Media Downloader Privacy">
+        <p>The Media Downloader may process a URL or selected media in response to a user action. <strong>Developer verification required:</strong> provide the exact supported sites, whether a URL is sent to a server, whether media is downloaded locally or through an external API, whether metadata or history is retained, and whether source pages can receive the requesting IP address.</p>
+        <p>No server-side or local retention claim is made here until the downloaded implementation is inspected.</p>
+      </PolicySection>
+      <PolicySection id="converter" title="6. Media Converter and File Processing">
+        <p>Media Converter functionality must be disclosed according to actual processing. <strong>Developer verification required:</strong> confirm whether conversion occurs inside the browser, on a server, or in a third-party API; identify supported file types and size limits; identify temporary file locations; and document retention and deletion behavior. This policy makes no automatic-deletion claim.</p>
+      </PolicySection>
+      <PolicySection id="ad-blocker" title="7. Ad Blocker and Browser Permissions">
+        <p>The Ad Blocker may inspect page or network requests only to the extent required to block or reduce unwanted advertising. <strong>Developer verification required:</strong> confirm which filter lists are used, whether requests are proxied or logged, whether browsing data is stored, and whether rule updates contact any third party.</p>
+      </PolicySection>
+      <PolicySection id="qr-code" title="8. QR Code Generator Privacy">
+        <p>The QR Code Generator should process entered text or URLs to create a visual code. <strong>Developer verification required:</strong> confirm whether generation occurs locally and whether inputs are saved, transmitted, logged, or shared with an API. No unsupported “never leaves your browser” statement is made here until verified.</p>
+      </PolicySection>
+      <PolicySection id="utilities" title="9. Additional Utility Tools">
+        <p>Additional utilities are subject to the same principle: no tool may collect or transmit data beyond what is disclosed in its implementation. <strong>Developer verification required:</strong> list every additional tool and its specific inputs, outputs, permissions, storage behavior, network requests, and third-party dependencies.</p>
+      </PolicySection>
+      <PolicySection id="account" title="10. Account Information and Management">
+        <p>If the extension account section is connected to the website account system, Supabase Auth may manage registration, sign-in, password recovery, session tokens, and account settings. Optional profile data and support messages may be stored in Supabase when submitted. Account actions include profile updates, support requests, session sign-out, and account deletion where implemented.</p>
+      </PolicySection>
+      <PolicySection id="permissions" title="11. Browser Permissions and Their Purpose">
+        <p><strong>Developer verification required:</strong> the Chrome extension package and <code>manifest.json</code> are unavailable in this repository. The final store policy and store listing must list every requested permission and host permission and explain its single, feature-related purpose. Examples must not be inferred or invented.</p>
+        <p>Any permission should be enabled or requested only when needed. Broad, unrelated, or unused permissions should be removed before publication.</p>
+      </PolicySection>
+      <PolicySection id="cookies" title="12. Cookies and Similar Technologies">
+        <p>The official website uses local storage for theme and cookie choices and may maintain a Supabase authentication session. Advertising technologies are loaded only after opt-in. <strong>Developer verification required:</strong> identify any cookies or browser storage used directly by PokharelSuite Pro and distinguish extension storage from website cookies.</p>
+      </PolicySection>
+      <PolicySection id="analytics" title="13. Analytics and Usage Information">
+        <p>Optional website analytics record consent-based daily page visits using a keyed hash derived from the request IP address; the raw address is not presented as stored in the analytics table. They provide aggregate traffic information rather than live-session tracking. PokharelSuite Pro must separately disclose any extension telemetry or usage events; none is verified in this repository.</p>
+      </PolicySection>
+      <PolicySection id="third-party" title="14. Third-Party Services and External APIs">
+        <p>Verified website providers include Supabase for authentication, database and storage features, Resend for newsletter delivery, Google AdSense for optional advertising, and GitHub Pages for website hosting. <strong>Developer verification required:</strong> disclose every media, conversion, ad-filter, QR, account, analytics, update, crash-reporting, or other external service used by the extension, including provider names and relevant processing.</p>
+      </PolicySection>
+      <PolicySection id="sharing" title="15. Data Sharing and Disclosure">
+        <p>Website information is not sold. It may be processed by providers required to operate authentication, hosting, storage, email, support, or consent-based advertising. Extension data sharing is <strong>developer verification required</strong>. Information may be disclosed if legally required, to protect users or the service, or in connection with a lawful transfer, but no claim beyond actual implementation is made here.</p>
+      </PolicySection>
+      <PolicySection id="retention" title="16. Data Storage and Retention">
+        <p>Website account, support, and profile information is retained while needed for the relevant feature, legal obligations, and service protection. Backups may remain temporarily. <strong>Developer verification required:</strong> identify extension storage type and location, account synchronization, downloaded or converted file retention, cache retention, backup behavior, and deletion timelines.</p>
+      </PolicySection>
+      <PolicySection id="security" title="17. Data Security">
+        <p>Reasonable technical and administrative safeguards are used for Supabase-backed website services, including access controls and secure HTTPS delivery where configured. No system or transmission can be guaranteed completely secure. Extension storage and third-party processing must be documented with their own verified safeguards.</p>
+      </PolicySection>
+      <PolicySection id="rights" title="18. User Rights and Privacy Choices">
+        <p>Users can manage website account details, sign out, request account deletion where available, change cookie choices in Cookie settings, and use browser controls to clear stored data. Depending on location, users may request access, correction, deletion, restriction, or information about processing. Extension permissions and feature settings should be independently configurable where Chrome permits.</p>
+        <p>For a request, contact <a href="mailto:support@sushilpokharel00.com.np">support@sushilpokharel00.com.np</a>.</p>
+      </PolicySection>
+      <PolicySection id="children" title="19. Children’s Privacy">
+        <p>PokharelSuite Pro and the associated website are not intended to knowingly collect personal information from children under 13 (or the applicable local minimum age). If a parent or guardian believes a child has provided personal information, contact the support address for review and deletion requests.</p>
+      </PolicySection>
+      <PolicySection id="changes" title="20. Changes to This Policy">
+        <p>The effective and last-updated dates identify the current policy. Material changes should be posted on this public page and, when appropriate, communicated through the account or extension. Continuing to use a changed service will be governed by the then-current policy.</p>
+      </PolicySection>
+      <PolicySection id="contact" title="21. Contact Information">
+        <p><strong>Developer:</strong> Sushil Pokharel<br /><strong>Website:</strong> <a href="https://sushilpokharel00.com.np">https://sushilpokharel00.com.np</a><br /><strong>Privacy support:</strong> <a href="mailto:support@sushilpokharel00.com.np">support@sushilpokharel00.com.np</a></p>
       </PolicySection>
     </InfoLayout>
   );

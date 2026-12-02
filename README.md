@@ -11,6 +11,8 @@ message and a small set of primary actions.
 - Responsive layouts for desktop and mobile
 - Home, Terms & Conditions, Privacy Policy, Disclaimer, Contact, Support, and
   Android app pages, plus published community posts at `/posts`
+- Dedicated PokharelSuite Pro Chrome extension Privacy Policy at
+  `/extension-privacy-policy`, linked from the account dashboard and website footer
 - Dedicated beta request, confirmation, account, and not-found pages
 - Public `/status` dashboard with live service checks, consent-based traffic
   aggregates, response time, and an explicit uptime-monitoring status

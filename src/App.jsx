@@ -5,6 +5,7 @@ import {
   AndroidAppPage,
   ContactPage,
   DisclaimerPage,
+  ExtensionPrivacyPage,
   HomeContent,
   NewsletterActionPage,
   NewsletterSignup,
@@ -208,6 +209,7 @@ function Footer() {
             <h2>Website policies</h2>
             <a href={sitePath('/terms')}>Terms &amp; Conditions</a>
             <a href={sitePath('/privacy')}>Privacy Policy</a>
+            <a href={sitePath('/extension-privacy-policy')}>PokharelSuite Pro Privacy</a>
             <a href={sitePath('/disclaimer')}>Disclaimer</a>
           </nav>
         </div>
@@ -1447,6 +1449,8 @@ export default function App() {
     pageContent = <ContactPage Header={Header} Footer={Footer} />;
   } else if (pathname === '/privacy' || pathname === '/privacy-policy') {
     pageContent = <PrivacyPage Header={Header} Footer={Footer} />;
+  } else if (pathname === '/extension-privacy-policy') {
+    pageContent = <ExtensionPrivacyPage Header={Header} Footer={Footer} />;
   } else if (pathname === '/posts') {
     pageContent = <PublicPostsPage Header={Header} Footer={Footer} />;
   } else if (pathname === '/disclaimer') {

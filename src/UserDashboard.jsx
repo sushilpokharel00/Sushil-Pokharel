@@ -449,6 +449,7 @@ export default function UserDashboard() {
               <a href={sitePath('/support')}>Support tickets</a>
               <a href="#updates">Platform updates</a>
               <a href="#security">Account security</a>
+              <a href={sitePath('/extension-privacy-policy')}>Privacy Policy</a>
             </nav>
           </aside>
           <div className="user-dashboard-main">
