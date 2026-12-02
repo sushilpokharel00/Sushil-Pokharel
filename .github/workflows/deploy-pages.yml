@@ -55,6 +55,8 @@ jobs:
           npm run build
           cp dist/app.html dist/index.html
           cp dist/index.html dist/404.html
+          mkdir -p dist/extension-privacy-policy
+          cp dist/index.html dist/extension-privacy-policy/index.html
           cp ads.txt dist/ads.txt
           mkdir -p dist/downloads
           cp "$RUNNER_TEMP/android-download/Sushil-Pokharel.apk" dist/downloads/Sushil-Pokharel.apk

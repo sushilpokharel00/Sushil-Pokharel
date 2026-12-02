@@ -12,7 +12,9 @@ message and a small set of primary actions.
 - Home, Terms & Conditions, Privacy Policy, Disclaimer, Contact, Support, and
   Android app pages, plus published community posts at `/posts`
 - Dedicated PokharelSuite Pro Chrome extension Privacy Policy at
-  `/extension-privacy-policy`, linked from the account dashboard and website footer
+  `/extension-privacy-policy`, linked from the account dashboard and website footer.
+  The Pages build emits a dedicated route entrypoint so direct requests and refreshes
+  load the app without relying on the site's 404 fallback.
 - Dedicated beta request, confirmation, account, and not-found pages
 - Public `/status` dashboard with live service checks, consent-based traffic
   aggregates, response time, and an explicit uptime-monitoring status
