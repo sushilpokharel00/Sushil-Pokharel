@@ -673,7 +673,7 @@ export default function UserDashboard() {
   }
 
   return (
-    <main className="auth-page dashboard-page">
+    <main id="main-content" className="auth-page dashboard-page" tabIndex="-1">
       <section className="dashboard-card modern-user-dashboard" aria-live="polite">
         {notice && <p className={`auth-notice ${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'}>{notice.text}</p>}
         {content}

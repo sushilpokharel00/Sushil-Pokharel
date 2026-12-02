@@ -276,7 +276,7 @@ export default function SupportPage() {
   }
 
   return (
-    <main className="auth-page support-page">
+    <main id="main-content" className="auth-page support-page" tabIndex="-1">
       <section className="auth-card support-card" aria-live="polite">
         <span className="auth-eyebrow">SUPPORT</span>
         <h1>How can we help?</h1>

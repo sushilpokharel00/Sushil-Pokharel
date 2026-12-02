@@ -42,7 +42,7 @@ function InfoLayout({ Header, Footer, eyebrow, title, description, updated, path
   return (
     <>
       <Header />
-      <main className="info-page">
+      <main id="main-content" className="info-page" tabIndex="-1">
         <div className="info-shell">
           <nav className="breadcrumb" aria-label="Breadcrumb">
             <a href={sitePath('/')}>Home</a>
@@ -324,7 +324,7 @@ export function ContactPage({ Header, Footer }) {
   return (
     <>
       <Header />
-      <main className="info-page">
+      <main id="main-content" className="info-page" tabIndex="-1">
         <div className="info-shell">
           <nav className="breadcrumb" aria-label="Breadcrumb">
             <a href={sitePath('/')}>Home</a><span aria-hidden="true">/</span><span>Contact</span>
@@ -551,7 +551,7 @@ export function NewsletterActionPage({ Header, Footer }) {
   return (
     <>
       <Header />
-      <main className="auth-page">
+      <main id="main-content" className="auth-page" tabIndex="-1">
         <section className="auth-card" aria-live="polite">
           <span className="auth-eyebrow">EMAIL PREFERENCES</span>
           <h1>Newsletter</h1>
@@ -671,7 +671,7 @@ export function HomeContent() {
   }, []);
 
   return (
-    <main className="home-content">
+    <main id="main-content" className="home-content" tabIndex="-1">
       <section className="home-intro" aria-labelledby="home-title">
         <div className="home-intro-inner">
           <span className="eyebrow"><span /> {siteSettings.is_maintenance ? 'WEBSITE STATUS' : 'NOW OPEN'} · BHAKTAPUR, NEPAL</span>

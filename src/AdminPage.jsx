@@ -424,7 +424,7 @@ export default function AdminPage() {
   }
 
   return (
-    <main className="auth-page admin-console-page">
+    <main id="main-content" className="auth-page admin-console-page" tabIndex="-1">
       <section className="auth-card admin-console-card" aria-live="polite">
         {notice && <p className={`auth-notice ${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'}>{notice.text}</p>}
         {content}

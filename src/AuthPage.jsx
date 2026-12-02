@@ -755,7 +755,7 @@ export default function AuthPage({
 
   return (
     <>
-      <main className="auth-page">
+      <main id="main-content" className="auth-page" tabIndex="-1">
         <div className="auth-layout">
           <aside className="auth-aside">
             <span className="auth-aside-mark" aria-hidden="true">SP</span>

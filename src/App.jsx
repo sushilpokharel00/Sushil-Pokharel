@@ -142,6 +142,7 @@ function Header({ currentPath }) {
             type="button"
             onClick={toggleTheme}
             aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+            aria-pressed={theme === 'dark'}
             title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
           >
             {theme === 'dark' ? (
@@ -278,7 +279,7 @@ function TermsPage() {
   return (
     <>
       <Header />
-      <main>
+      <main id="main-content" tabIndex="-1">
         <div className="page-shell">
           <div className="breadcrumb">
             <a href={sitePath()}>Home</a>
@@ -947,7 +948,7 @@ function BetaRequestPage() {
   return (
     <>
       <Header />
-      <main className="beta-page">
+      <main id="main-content" className="beta-page" tabIndex="-1">
         <div className="beta-shell">
           <div className="breadcrumb">
             <a href={sitePath()}>Home</a>
@@ -1082,7 +1083,7 @@ function BetaRequestConfirmationPage() {
   return (
     <>
       <Header />
-      <main className="beta-page">
+      <main id="main-content" className="beta-page" tabIndex="-1">
         <section className="beta-card beta-confirmation" aria-labelledby="beta-confirmation-title">
           <div className="confirmation-icon" aria-hidden="true">✓</div>
           <span className="eyebrow"><span /> ONE LAST STEP</span>
@@ -1128,7 +1129,7 @@ function NotFoundPage() {
   return (
     <>
       <Header />
-      <main className="error-main">
+      <main id="main-content" className="error-main" tabIndex="-1">
         <div className="error-orbit orbit-one" aria-hidden="true" />
         <div className="error-orbit orbit-two" aria-hidden="true" />
         <section className="error-card" aria-labelledby="error-title">
@@ -1239,7 +1240,7 @@ function DashboardGate({ isAdmin, children }) {
   if (state === 'ready') return children;
   if (state === 'error' || state === 'unconfigured') {
     return (
-      <main className="auth-page">
+      <main id="main-content" className="auth-page" tabIndex="-1">
         <section className="auth-card" role={state === 'error' ? 'alert' : 'status'}>
           <h1>{state === 'error' ? 'Could not verify access' : 'Sign-in is unavailable'}</h1>
           <p>{state === 'error' ? errorMessage : 'Configure Supabase authentication before opening this dashboard.'}</p>
@@ -1488,6 +1489,7 @@ export default function App() {
           <span>⚡ Offline mode — displaying saved content</span>
         </div>
       )}
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       {pageContent}
       <CookieConsent
         preferences={cookieConsent.preferences}

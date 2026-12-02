@@ -57,9 +57,34 @@ a {
 }
 
 button:focus-visible,
-a:focus-visible {
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
   outline: 3px solid #9cc7b8;
   outline-offset: 4px;
+}
+
+main:focus {
+  outline: none;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 1100;
+  top: 12px;
+  left: 12px;
+  padding: 12px 16px;
+  transform: translateY(calc(-100% - 16px));
+  border: 2px solid var(--accent-dark);
+  border-radius: 8px;
+  background: #fff;
+  color: #202a36;
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
 }
 
 .status-emblem {
@@ -2635,9 +2660,10 @@ p {
   *::before,
   *::after {
     scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-
 }
 
 .footer-links {
@@ -3725,4 +3751,190 @@ p {
   border-color: var(--line);
   background: #1a251f;
   color: var(--ink);
+}
+
+:root[data-theme='dark'] .skip-link {
+  border-color: #9bc8b4;
+  background: #17201c;
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .beta-page,
+:root[data-theme='dark'] .auth-page:not(.dashboard-page):not(.admin-console-page),
+:root[data-theme='dark'] .info-page,
+:root[data-theme='dark'] .home-content,
+:root[data-theme='dark'] .error-main,
+:root[data-theme='dark'] .status-page {
+  background: #101714;
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .maintenance-message,
+:root[data-theme='dark'] .beta-card,
+:root[data-theme='dark'] .beta-form,
+:root[data-theme='dark'] .auth-card:not(.admin-console-card),
+:root[data-theme='dark'] .auth-aside,
+:root[data-theme='dark'] .newsletter-card,
+:root[data-theme='dark'] .home-topic-grid article,
+:root[data-theme='dark'] .info-content,
+:root[data-theme='dark'] .contact-page-layout > .contact-card,
+:root[data-theme='dark'] .info-contact-form,
+:root[data-theme='dark'] .contact-form,
+:root[data-theme='dark'] .error-card,
+:root[data-theme='dark'] .status-summary,
+:root[data-theme='dark'] .status-metric,
+:root[data-theme='dark'] .request-panel {
+  border-color: var(--line);
+  background: #17201c;
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .beta-overview,
+:root[data-theme='dark'] .auth-aside {
+  background: #19231e;
+}
+
+:root[data-theme='dark'] .beta-card h1,
+:root[data-theme='dark'] .beta-terms h2,
+:root[data-theme='dark'] .beta-form h2,
+:root[data-theme='dark'] .auth-benefits strong,
+:root[data-theme='dark'] .page-intro h1,
+:root[data-theme='dark'] .error-card h1,
+:root[data-theme='dark'] .error-card > p,
+:root[data-theme='dark'] .home-intro h1,
+:root[data-theme='dark'] .newsletter-card h2,
+:root[data-theme='dark'] .home-topic-grid h2,
+:root[data-theme='dark'] .maintenance-title,
+:root[data-theme='dark'] .info-intro h1,
+:root[data-theme='dark'] .info-section h2,
+:root[data-theme='dark'] .info-contact-form h2,
+:root[data-theme='dark'] .contact-page-layout .contact-card h2,
+:root[data-theme='dark'] .contact-form h3,
+:root[data-theme='dark'] .terms-section h2,
+:root[data-theme='dark'] .contact-card strong,
+:root[data-theme='dark'] .footer-column h2,
+:root[data-theme='dark'] .status-page-heading h1,
+:root[data-theme='dark'] .status-summary h2,
+:root[data-theme='dark'] .status-metric strong {
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .beta-intro,
+:root[data-theme='dark'] .beta-step p,
+:root[data-theme='dark'] .beta-terms ol,
+:root[data-theme='dark'] .beta-form-intro,
+:root[data-theme='dark'] .beta-form .form-hint,
+:root[data-theme='dark'] .beta-terms-consent,
+:root[data-theme='dark'] .auth-aside > p,
+:root[data-theme='dark'] .auth-benefits small,
+:root[data-theme='dark'] .intro-copy,
+:root[data-theme='dark'] .document-meta,
+:root[data-theme='dark'] .document-meta strong,
+:root[data-theme='dark'] .legal-note p,
+:root[data-theme='dark'] .toc-heading,
+:root[data-theme='dark'] .table-of-contents a,
+:root[data-theme='dark'] .terms-lead,
+:root[data-theme='dark'] .terms-section p,
+:root[data-theme='dark'] .terms-section strong,
+:root[data-theme='dark'] .contact-card,
+:root[data-theme='dark'] .contact-label,
+:root[data-theme='dark'] .contact-form .form-intro,
+:root[data-theme='dark'] .form-field label,
+:root[data-theme='dark'] .home-intro-inner > p,
+:root[data-theme='dark'] .newsletter-card p,
+:root[data-theme='dark'] .newsletter-form > label:first-child,
+:root[data-theme='dark'] .newsletter-consent,
+:root[data-theme='dark'] .home-topic-grid p,
+:root[data-theme='dark'] .info-intro > p,
+:root[data-theme='dark'] .info-intro .info-updated,
+:root[data-theme='dark'] .info-content > p,
+:root[data-theme='dark'] .info-section p,
+:root[data-theme='dark'] .info-section li,
+:root[data-theme='dark'] .info-section strong,
+:root[data-theme='dark'] .contact-page-layout > .contact-card,
+:root[data-theme='dark'] .contact-page-layout .contact-card p,
+:root[data-theme='dark'] .info-contact-form .form-intro,
+:root[data-theme='dark'] .status-page-heading p,
+:root[data-theme='dark'] .status-summary-label,
+:root[data-theme='dark'] .status-summary p,
+:root[data-theme='dark'] .status-summary .status-maintenance-message,
+:root[data-theme='dark'] .status-summary time,
+:root[data-theme='dark'] .status-metric > span,
+:root[data-theme='dark'] .status-metric p,
+:root[data-theme='dark'] .status-data-note,
+:root[data-theme='dark'] .status-privacy-note,
+:root[data-theme='dark'] .status-admin-note,
+:root[data-theme='dark'] .maintenance-copy,
+:root[data-theme='dark'] .maintenance-details {
+  color: var(--muted);
+}
+
+:root[data-theme='dark'] .legal-note,
+:root[data-theme='dark'] .beta-terms,
+:root[data-theme='dark'] .beta-step > span,
+:root[data-theme='dark'] .auth-aside-mark,
+:root[data-theme='dark'] .auth-benefits li > span,
+:root[data-theme='dark'] .home-status-pill,
+:root[data-theme='dark'] .post-featured-label {
+  border-color: var(--line);
+  background: #202c25;
+  color: #c3dfd0;
+}
+
+:root[data-theme='dark'] .table-of-contents a:hover {
+  background: #223129;
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .home-topic-grid a,
+:root[data-theme='dark'] .info-content a,
+:root[data-theme='dark'] .beta-terms a,
+:root[data-theme='dark'] .beta-terms-consent a,
+:root[data-theme='dark'] .contact-card a,
+:root[data-theme='dark'] .status-help-links a {
+  color: #9bc8b4;
+}
+
+:root[data-theme='dark'] .home-topic-grid a:hover,
+:root[data-theme='dark'] .info-content a:hover {
+  color: #c3dfd0;
+}
+
+:root[data-theme='dark'] .form-field input,
+:root[data-theme='dark'] .form-field textarea,
+:root[data-theme='dark'] .newsletter-input-row input,
+:root[data-theme='dark'] .status-refresh-button,
+:root[data-theme='dark'] .checkbox-row,
+:root[data-theme='dark'] .beta-terms-consent,
+:root[data-theme='dark'] .request-toggle,
+:root[data-theme='dark'] .request-panel input,
+:root[data-theme='dark'] .request-panel textarea {
+  border-color: var(--line);
+  background: #101714;
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .status-summary-degraded h2 {
+  color: #f0c77c;
+}
+
+:root[data-theme='dark'] .status-summary-maintenance h2 {
+  color: #a9c5e6;
+}
+
+:root[data-theme='dark'] .auth-submit,
+:root[data-theme='dark'] .auth-secondary,
+:root[data-theme='dark'] .auth-signout,
+:root[data-theme='dark'] .cookie-consent-primary {
+  border-color: #315648;
+  background: #315648;
+  color: #fff;
+}
+
+:root[data-theme='dark'] .auth-submit:hover,
+:root[data-theme='dark'] .auth-secondary:hover,
+:root[data-theme='dark'] .auth-signout:hover,
+:root[data-theme='dark'] .cookie-consent-primary:hover {
+  border-color: #28483c;
+  background: #28483c;
 }

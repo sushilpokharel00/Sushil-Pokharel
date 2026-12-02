@@ -153,7 +153,7 @@ export default function StatusPage({ Header, Footer }) {
   return (
     <>
       <Header currentPath="/status" />
-      <main className="status-page">
+      <main id="main-content" className="status-page" tabIndex="-1">
         <div className="status-shell">
           <nav className="breadcrumb" aria-label="Breadcrumb">
             <a href={sitePath('/')}>Home</a>
