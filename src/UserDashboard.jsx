@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { supabase } from './lib/supabase.js';
-import { getFunctionErrorMessage } from './lib/function-error.js';
+import { apiRequest, deleteFile, uploadFile } from './lib/api.js';
+import { authClient, isSuperAdmin } from './lib/auth-client.js';
 import { getUsernameError, normalizeUsername } from './lib/auth-routing.js';
 import { getActivityWeek, getPersonalMetrics } from './lib/dashboard-metrics.js';
 import { sitePath } from './site-path.js';
@@ -64,59 +64,26 @@ export default function UserDashboard() {
   }, [editingPost?.featured_image_url, selectedPostImage]);
 
   async function loadDashboard() {
-    if (!supabase) {
-      setState('unconfigured');
-      return;
-    }
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError) throw sessionError;
-    if (!session) {
+    const { data } = await authClient.getSession();
+    const currentUser = data?.user;
+    if (!data?.session || !currentUser) {
       setState('signed-out');
       return;
     }
-    const { data: { user: currentUser }, error: userError } = await supabase.auth.getUser();
-    if (userError) throw userError;
-    if (!currentUser) {
-      setState('signed-out');
-      return;
-    }
-    const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
-    if (factorsError) throw factorsError;
-    setHasVerifiedAuthenticator(factors.totp.some((factor) => factor.status === 'verified'));
+    setHasVerifiedAuthenticator(Boolean(currentUser.twoFactorEnabled));
     setUser(currentUser);
     setEmailDraft(currentUser.email ?? '');
-    const [profileResult, postResult, announcementResult, activityResult, supportResult] = await Promise.all([
-      supabase.from('profiles').select('username, full_name, avatar_path, phone_number, emergency_contact, address, email_notifications, newsletter_enabled')
-        .eq('user_id', currentUser.id).maybeSingle(),
-      supabase.from('user_posts').select('id, title, content, category, featured_image_path, status, moderation_note, featured, created_at, updated_at')
-        .eq('user_id', currentUser.id).order('updated_at', { ascending: false }).limit(50),
-      supabase.from('announcements').select('id, title, body, published_at')
-        .eq('published', true).order('published_at', { ascending: false }).limit(20),
-      supabase.from('user_activity').select('id, event, created_at')
-        .eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(100),
-      supabase.from('support_requests').select('id', { count: 'exact', head: true })
-        .neq('status', 'resolved'),
-    ]);
-    for (const result of [profileResult, postResult, announcementResult, activityResult, supportResult]) {
-      if (result.error) throw result.error;
-    }
-    const postsWithImages = await Promise.all(postResult.data.map(async (post) => {
-      if (!post.featured_image_path) return { ...post, featured_image_url: '' };
-      const { data, error } = await supabase.storage
-        .from('user-post-images')
-        .createSignedUrl(post.featured_image_path, 3600);
-      if (error) throw error;
-      return { ...post, featured_image_url: data.signedUrl };
-    }));
-    setProfile(profileResult.data ?? {
+    const result = await apiRequest('/api/dashboard');
+    setProfile(result.profile ?? {
       ...emptyProfile,
-      full_name: currentUser.user_metadata?.full_name ?? '',
+      username: currentUser.username ?? '',
+      full_name: currentUser.name ?? '',
     });
-    setPosts(postsWithImages);
-    setAnnouncements(announcementResult.data);
-    setActivity(activityResult.data);
-    setActiveTickets(supportResult.count ?? 0);
-    setState(currentUser.app_metadata?.role === 'super_admin' ? 'admin' : 'ready');
+    setPosts(result.posts);
+    setAnnouncements(result.announcements);
+    setActivity(result.activity);
+    setActiveTickets(result.supportRequestCount);
+    setState(isSuperAdmin(currentUser) ? 'admin' : 'ready');
   }
 
   useEffect(() => {
@@ -144,7 +111,7 @@ export default function UserDashboard() {
     setBusy(true);
     setNotice(null);
     try {
-      const { error } = await supabase.auth.updateUser({ email: nextEmail });
+      const { error } = await authClient.changeEmail({ newEmail: nextEmail });
       if (error) throw error;
       setNotice({
         kind: 'success',
@@ -167,16 +134,15 @@ export default function UserDashboard() {
     setBusy(true);
     setNotice(null);
     try {
-      const { error } = await supabase.from('profiles').upsert({
-        user_id: user.id,
+      await apiRequest('/api/profile', { method: 'PUT', body: {
         username: normalizeUsername(profile.username),
         full_name: profile.full_name.trim(),
         phone_number: profile.phone_number.trim(),
         emergency_contact: profile.emergency_contact.trim(),
         address: profile.address.trim(),
         email_notifications: profile.email_notifications,
-      }, { onConflict: 'user_id' });
-      if (error) throw error;
+        avatar_path: profile.avatar_path,
+      } });
       setNotice({ kind: 'success', text: 'Your profile and notification preferences were saved.' });
       await loadDashboard();
     } catch (error) {
@@ -199,16 +165,8 @@ export default function UserDashboard() {
     try {
       const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
       const path = `${user.id}/${crypto.randomUUID()}.${extension}`;
-      const { error: uploadError } = await supabase.storage.from('avatars').upload(path, file, {
-        contentType: file.type,
-        upsert: false,
-      });
-      if (uploadError) throw uploadError;
-      const { error: profileError } = await supabase.from('profiles').upsert({
-        user_id: user.id,
-        avatar_path: path,
-      }, { onConflict: 'user_id' });
-      if (profileError) throw profileError;
+      await uploadFile('avatars', path, file);
+      await apiRequest('/api/profile/avatar', { method: 'PATCH', body: { avatar_path: path } });
       setNotice({ kind: 'success', text: 'Your avatar was uploaded.' });
       await loadDashboard();
     } catch (error) {
@@ -222,11 +180,10 @@ export default function UserDashboard() {
     setBusy(true);
     setNotice(null);
     try {
-      const { data, error } = await supabase.functions.invoke('newsletter', {
+      await apiRequest('/api/newsletter', {
+        method: 'POST',
         body: { action: 'manage', enabled },
       });
-      if (error) throw error;
-      if (!data?.ok) throw new Error(data?.error || 'Could not update your newsletter preference.');
       setNotice({
         kind: 'success',
         text: enabled
@@ -237,7 +194,7 @@ export default function UserDashboard() {
     } catch (error) {
       setNotice({
         kind: 'error',
-        text: await getFunctionErrorMessage(error, 'Could not update your newsletter preference.'),
+        text: error.message || 'Could not update your newsletter preference.',
       });
     } finally {
       setBusy(false);
@@ -279,12 +236,7 @@ export default function UserDashboard() {
       if (selectedPostImage) {
         const extension = selectedPostImage.type === 'image/jpeg' ? 'jpg' : selectedPostImage.type.split('/')[1];
         uploadedImagePath = `${user.id}/${crypto.randomUUID()}.${extension}`;
-        const { error: uploadError } = await supabase.storage.from('user-post-images').upload(
-          uploadedImagePath,
-          selectedPostImage,
-          { contentType: selectedPostImage.type, upsert: false },
-        );
-        if (uploadError) throw uploadError;
+        await uploadFile('user-post-images', uploadedImagePath, selectedPostImage);
         featuredImagePath = uploadedImagePath;
       } else if (removePostImage) {
         featuredImagePath = null;
@@ -295,36 +247,20 @@ export default function UserDashboard() {
         content,
         category,
         featured_image_path: featuredImagePath,
-        status,
-        moderation_note: null,
-        reviewed_at: null,
+        submit: status === 'pending',
       };
       if (editingPost) {
-        const { error } = await supabase.from('user_posts')
-          .update(values)
-          .eq('id', editingPost.id)
-          .eq('user_id', user.id);
-        if (error) throw error;
+        await apiRequest(`/api/posts/${editingPost.id}`, { method: 'PATCH', body: values });
         postSaved = true;
       } else {
-        const { data, error } = await supabase.from('user_posts')
-          .insert({ ...values, user_id: user.id, status: 'draft' })
-          .select('id')
-          .single();
-        if (error) throw error;
+        await apiRequest('/api/posts', { method: 'POST', body: values });
         postSaved = true;
-        if (status === 'pending') {
-          const { error: submitError } = await supabase.from('user_posts')
-            .update({ status: 'pending', moderation_note: null, reviewed_at: null })
-            .eq('id', data.id)
-            .eq('user_id', user.id);
-          if (submitError) throw submitError;
-        }
       }
       const previousImagePath = editingPost?.featured_image_path;
       if (previousImagePath && previousImagePath !== featuredImagePath) {
-        const { error: removeError } = await supabase.storage.from('user-post-images').remove([previousImagePath]);
-        if (removeError) {
+        try {
+          await deleteFile('user-post-images', previousImagePath);
+        } catch (removeError) {
           imageCleanupWarning = `Your post was saved, but its previous image could not be removed: ${removeError.message}`;
         }
       }
@@ -340,8 +276,9 @@ export default function UserDashboard() {
       await loadDashboard();
     } catch (error) {
       if (uploadedImagePath && !postSaved) {
-        const { error: cleanupError } = await supabase.storage.from('user-post-images').remove([uploadedImagePath]);
-        if (cleanupError) {
+        try {
+          await deleteFile('user-post-images', uploadedImagePath);
+        } catch (cleanupError) {
           console.error('Could not clean up a post image after a failed save.', cleanupError);
         }
       }
@@ -357,14 +294,7 @@ export default function UserDashboard() {
     setNotice(null);
     let imageCleanupWarning = '';
     try {
-      const { error } = await supabase.from('user_posts').delete().eq('id', post.id).eq('user_id', user.id);
-      if (error) throw error;
-      if (post.featured_image_path) {
-        const { error: imageError } = await supabase.storage.from('user-post-images').remove([post.featured_image_path]);
-        if (imageError) {
-          imageCleanupWarning = `Your post was deleted, but its image could not be removed: ${imageError.message}`;
-        }
-      }
+      await apiRequest(`/api/posts/${post.id}`, { method: 'DELETE' });
       setPosts((current) => current.filter((item) => item.id !== post.id));
       setNotice(imageCleanupWarning
         ? { kind: 'error', text: imageCleanupWarning }
@@ -381,13 +311,10 @@ export default function UserDashboard() {
     setBusy(true);
     setNotice(null);
     try {
-      const { error } = await supabase.from('user_posts').update({
-        status: 'draft',
-        featured: false,
-        moderation_note: null,
-        reviewed_at: null,
-      }).eq('id', post.id).eq('user_id', user.id);
-      if (error) throw error;
+      await apiRequest(`/api/posts/${post.id}`, {
+        method: 'PATCH',
+        body: { title: post.title, content: post.content, category: post.category, submit: false },
+      });
       setEditingPost({ ...post, status: 'draft' });
       setNotice({ kind: 'success', text: 'The post is no longer public. Edit the draft and submit it for review when ready.' });
       await loadDashboard();
@@ -400,7 +327,7 @@ export default function UserDashboard() {
 
   async function signOut() {
     setBusy(true);
-    const { error } = await supabase.auth.signOut();
+    const { error } = await authClient.signOut();
     if (error) {
       reportError(error, 'Could not sign out.');
       setBusy(false);
@@ -424,10 +351,8 @@ export default function UserDashboard() {
     const metrics = getPersonalMetrics(posts, activity);
     const activityWeek = getActivityWeek(activity);
     const activityPeak = Math.max(...activityWeek.map((day) => day.count), 1);
-    const displayName = profile.full_name.trim() || user.user_metadata?.full_name || user.email?.split('@')[0] || 'there';
-    const avatarUrl = profile.avatar_path
-      ? supabase.storage.from('avatars').getPublicUrl(profile.avatar_path).data.publicUrl
-      : '';
+    const displayName = profile.full_name.trim() || user.name || user.email?.split('@')[0] || 'there';
+    const avatarUrl = profile.avatar_url || '';
     content = (
       <>
         <div className="user-dashboard-layout">
@@ -622,10 +547,15 @@ export default function UserDashboard() {
                           setBusy(true);
                           setNotice(null);
                           try {
-                            const { error } = await supabase.from('user_posts')
-                              .update({ status: 'pending', moderation_note: null, reviewed_at: null })
-                              .eq('id', post.id).eq('user_id', user.id);
-                            if (error) throw error;
+                            await apiRequest(`/api/posts/${post.id}`, {
+                              method: 'PATCH',
+                              body: {
+                                title: post.title,
+                                content: post.content,
+                                category: post.category,
+                                submit: true,
+                              },
+                            });
                             setNotice({ kind: 'success', text: 'Your post is submitted for review.' });
                             await loadDashboard();
                           } catch (error) {

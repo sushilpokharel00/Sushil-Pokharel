@@ -6,7 +6,8 @@ import {
   isPasswordRecoveryUrl,
   normalizeUsername,
 } from './lib/auth-routing.js';
-import { supabase, supabaseConfigurationError } from './lib/supabase.js';
+import { apiRequest } from './lib/api.js';
+import { authClient, isSuperAdmin } from './lib/auth-client.js';
 import { getPasswordPolicyError } from './lib/password-policy.js';
 import { navigateTo, sitePath } from './site-path.js';
 
@@ -62,15 +63,14 @@ export default function AuthPage({
   ));
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [factorId, setFactorId] = useState('');
-  const [challengeId, setChallengeId] = useState('');
   const [qrCode, setQrCode] = useState('');
   const [totpSecret, setTotpSecret] = useState('');
+  const [backupCodes, setBackupCodes] = useState([]);
   const [verifiedFactor, setVerifiedFactor] = useState(null);
+  const [mfaPassword, setMfaPassword] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
-  const [recoveryOtp, setRecoveryOtp] = useState('');
-  const [recoveryResendSeconds, setRecoveryResendSeconds] = useState(0);
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [otp, setOtp] = useState('');
@@ -78,15 +78,6 @@ export default function AuthPage({
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const recoveryFlowRef = useRef(isPasswordRecoveryUrl(window.location));
-
-  useEffect(() => {
-    if (recoveryResendSeconds <= 0) return undefined;
-    const timer = window.setTimeout(
-      () => setRecoveryResendSeconds((seconds) => Math.max(0, seconds - 1)),
-      1000,
-    );
-    return () => window.clearTimeout(timer);
-  }, [recoveryResendSeconds]);
 
   useEffect(() => {
     const titles = {
@@ -111,48 +102,35 @@ export default function AuthPage({
   }, [isAccountPage, isAdminPage, screen]);
 
   useEffect(() => {
-    if (!supabase) {
-      setScreen(initialScreen);
-      return undefined;
-    }
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      setSession(nextSession);
-      if (event === 'PASSWORD_RECOVERY') {
-        recoveryFlowRef.current = true;
-        setScreen('new-password');
-        setNotice({ kind: 'info', text: 'Choose a new password for your account.' });
-      } else if (event === 'SIGNED_OUT') {
-        recoveryFlowRef.current = false;
-        window.__passwordRecoveryRedirect = false;
-        setScreen('sign-in');
-        setVerifiedFactor(null);
-      }
-    });
-
     async function initializeSession() {
-      const { data, error } = await supabase.auth.getSession();
+      const { data, error } = await authClient.getSession();
       if (error) {
         setNotice({ kind: 'error', text: error.message });
         setScreen(initialScreen);
         return;
       }
 
-      setSession(data.session);
-      if (!data.session) {
-        if (recoveryFlowRef.current) {
-          recoveryFlowRef.current = false;
-          window.__passwordRecoveryRedirect = false;
-          window.history.replaceState(null, '', sitePath('/account'));
+      setSession(data);
+      if (recoveryFlowRef.current) {
+        setScreen('new-password');
+        if (new URLSearchParams(window.location.search).has('error')) {
           setNotice({ kind: 'error', text: 'This password reset link is invalid or expired. Request a new one to continue.' });
-        } else if (window.location.pathname.replace(/\/+$/, '') === sitePath('/reset-password')) {
+        }
+        return;
+      }
+      if (!data?.user) {
+        if (window.location.pathname.replace(/\/+$/, '') === sitePath('/reset-password')) {
           setScreen('forgot-password');
           return;
         }
         setScreen(initialScreen);
         return;
       }
-
+      if (data.user.forcePasswordReset) {
+        setScreen('new-password');
+        setNotice({ kind: 'info', text: 'Set a new password before continuing.' });
+        return;
+      }
       if (
         window.location.pathname.replace(/\/+$/, '') === sitePath('/reset-password')
         && !recoveryFlowRef.current
@@ -170,35 +148,25 @@ export default function AuthPage({
       setScreen('sign-in');
     });
 
-    return () => subscription.unsubscribe();
   }, [initialScreen]);
 
   async function continueWithSession({ redirectToDashboard = false } = {}) {
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
-    if (userError) throw userError;
+    const { data, error } = await authClient.getSession();
+    if (error) throw error;
+    const user = data?.user;
     if (!user) throw new Error('Your sign-in session is no longer valid. Sign in again.');
 
-    const isAdmin = user.app_metadata?.role === 'super_admin';
+    const isAdmin = isSuperAdmin(user);
     if (isAdminPage && !isAdmin) {
-      await supabase.auth.signOut({ scope: 'local' });
+      await authClient.signOut();
       setSession(null);
       setScreen('sign-in');
       throw new Error('Administrator sign-in failed. Check your credentials and try again.');
     }
 
-    const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (assuranceError) throw assuranceError;
-
-    const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
-    if (factorsError) throw factorsError;
-    const factor = factors.totp.find((item) => item.status === 'verified') ?? null;
+    const factor = user.twoFactorEnabled ? { id: 'totp', status: 'verified' } : null;
     setVerifiedFactor(factor);
 
-    if (factor && assurance.nextLevel === 'aal2' && assurance.currentLevel !== 'aal2') {
-      setFactorId(factor.id);
-      setScreen('mfa-challenge');
-      return 'mfa-challenge';
-    }
     if (isAdmin && !factor) {
       setScreen('mfa-required');
       return 'mfa-required';
@@ -208,8 +176,12 @@ export default function AuthPage({
       setScreen('new-password');
       return 'new-password';
     }
+    if (user.forcePasswordReset) {
+      setScreen('new-password');
+      return 'new-password';
+    }
     if (redirectToDashboard) {
-      window.location.replace(sitePath(getDashboardPath(user.app_metadata?.role)));
+      window.location.replace(sitePath(getDashboardPath(isAdmin ? 'super_admin' : 'user')));
       return 'redirected';
     }
     setScreen('account');
@@ -217,9 +189,9 @@ export default function AuthPage({
   }
 
   async function refreshVerifiedFactor() {
-    const { data, error } = await supabase.auth.mfa.listFactors();
+    const { data, error } = await authClient.getSession();
     if (error) throw error;
-    const factor = data.totp.find((item) => item.status === 'verified') ?? null;
+    const factor = data?.user?.twoFactorEnabled ? { id: 'totp', status: 'verified' } : null;
     setVerifiedFactor(factor);
   }
 
@@ -240,27 +212,19 @@ export default function AuthPage({
   async function handleSignIn(event) {
     event.preventDefault();
     await runAction(
-      async () => {
-        const { data, error } = await supabase.functions.invoke('sign-in-with-username', {
-          body: {
-            username: normalizeUsername(username),
-            password,
-            purpose: isAdminPage ? 'admin' : 'user',
-          },
-        });
-        if (error) throw error;
-        if (!data?.session?.access_token || !data?.session?.refresh_token) {
-          throw new Error('Invalid username or password.');
-        }
-        return supabase.auth.setSession({
-          access_token: data.session.access_token,
-          refresh_token: data.session.refresh_token,
-        });
-      },
-      async () => {
+      () => authClient.signIn.username({
+        username: normalizeUsername(username),
+        password,
+        callbackURL: getAuthRedirectUrl(sitePath(isAdminPage ? '/admin/dashboard' : '/user/dashboard'), authRedirectOrigin),
+      }),
+      async ({ data }) => {
         setPassword('');
+        if (data?.twoFactorRedirect) {
+          setScreen('mfa-challenge');
+          return;
+        }
         const nextScreen = await continueWithSession({ redirectToDashboard: true });
-        if (!['mfa-challenge', 'mfa-required', 'redirected'].includes(nextScreen)) {
+        if (!['mfa-required', 'redirected'].includes(nextScreen)) {
           setNotice({ kind: 'success', text: 'You are signed in.' });
         }
       },
@@ -280,26 +244,17 @@ export default function AuthPage({
       return;
     }
     await runAction(
-      () => supabase.auth.signUp({
+      () => authClient.signUp.email({
+        name: fullName.trim(),
         email: email.trim(),
         password,
-        options: {
-          data: { full_name: fullName.trim(), username: normalizeUsername(username) },
-          emailRedirectTo: getAuthRedirectUrl(sitePath('/account'), authRedirectOrigin),
-        },
+        username: normalizeUsername(username),
+        callbackURL: getAuthRedirectUrl(sitePath('/account'), authRedirectOrigin),
       }),
       async ({ data }) => {
         setPassword('');
-        if (data.session) {
-          setSession(data.session);
-          const nextScreen = await continueWithSession({ redirectToDashboard: true });
-          if (!['mfa-challenge', 'mfa-required', 'redirected'].includes(nextScreen)) {
-            setNotice({ kind: 'success', text: 'Your account has been created.' });
-          }
-        } else {
-          setScreen('sign-in');
-          setNotice({ kind: 'success', text: 'Check your email to confirm your account, then sign in.' });
-        }
+        setScreen('sign-in');
+        setNotice({ kind: 'success', text: 'Check your email to confirm your account, then sign in.' });
       },
     );
   }
@@ -307,53 +262,12 @@ export default function AuthPage({
   async function handlePasswordReset(event) {
     event.preventDefault();
     await runAction(
-      () => supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: getAuthRedirectUrl(sitePath('/reset-password'), authRedirectOrigin),
-      }),
-      () => {
-        setRecoveryOtp('');
-        setRecoveryResendSeconds(60);
-        window.history.replaceState(null, '', sitePath('/reset-password'));
-        setScreen('verify-recovery-otp');
-        setNotice({ kind: 'success', text: 'If an account exists for that email, a six-digit verification code is on its way.' });
-      },
-    );
-  }
-
-  async function handleVerifyRecoveryOtp(event) {
-    event.preventDefault();
-    if (!/^\d{6}$/.test(recoveryOtp)) {
-      setNotice({ kind: 'error', text: 'Enter the six-digit code from your email.' });
-      return;
-    }
-
-    await runAction(
-      () => supabase.auth.verifyOtp({
+      () => authClient.requestPasswordReset({
         email: email.trim(),
-        token: recoveryOtp,
-        type: 'recovery',
-      }),
-      ({ data }) => {
-        if (!data.session) throw new Error('The verification code was not accepted. Request a new code and try again.');
-        recoveryFlowRef.current = true;
-        setSession(data.session);
-        setRecoveryOtp('');
-        setNewPassword('');
-        setScreen('new-password');
-        setNotice({ kind: 'success', text: 'Email verified. Choose a new password for your account.' });
-      },
-    );
-  }
-
-  async function handleResendRecoveryOtp() {
-    await runAction(
-      () => supabase.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: getAuthRedirectUrl(sitePath('/reset-password'), authRedirectOrigin),
       }),
       () => {
-        setRecoveryOtp('');
-        setRecoveryResendSeconds(60);
-        setNotice({ kind: 'success', text: 'If an account exists for that email, a new verification code is on its way.' });
+        setNotice({ kind: 'success', text: 'If an account exists for that email, a password reset link is on its way.' });
       },
     );
   }
@@ -365,15 +279,32 @@ export default function AuthPage({
       setNotice({ kind: 'error', text: passwordError });
       return;
     }
+    const token = new URLSearchParams(window.location.search).get('token');
+    if (token) {
+      await runAction(
+        () => authClient.resetPassword({ newPassword, token }),
+        () => {
+          setNewPassword('');
+          recoveryFlowRef.current = false;
+          window.history.replaceState(null, '', sitePath('/account'));
+          setScreen('sign-in');
+          setNotice({ kind: 'success', text: 'Your password has been updated. Sign in with your new password.' });
+        },
+      );
+      return;
+    }
     await runAction(
-      () => supabase.auth.updateUser({ password: newPassword }),
+      async () => {
+        const result = await authClient.changePassword({ currentPassword, newPassword });
+        if (result.error) return result;
+        await apiRequest('/api/account/password-reset-complete', { method: 'POST', body: {} });
+        return result;
+      },
       async () => {
         setNewPassword('');
-        recoveryFlowRef.current = false;
-        window.__passwordRecoveryRedirect = false;
-        window.history.replaceState(null, '', sitePath('/account'));
+        setCurrentPassword('');
+        await continueWithSession({ redirectToDashboard: true });
         setNotice({ kind: 'success', text: 'Your password has been updated.' });
-        await continueWithSession();
       },
     );
   }
@@ -381,7 +312,7 @@ export default function AuthPage({
   async function handleMfaChallenge(event) {
     event.preventDefault();
     await runAction(
-      () => supabase.auth.mfa.challengeAndVerify({ factorId, code: otp.trim() }),
+      () => authClient.twoFactor.verifyTotp({ code: otp.trim() }),
       async () => {
         setOtp('');
         await refreshVerifiedFactor();
@@ -391,15 +322,18 @@ export default function AuthPage({
   }
 
   async function beginMfaEnrollment() {
+    if (!mfaPassword) {
+      setScreen('mfa-password');
+      return;
+    }
     await runAction(
-      () => supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Authenticator app' }),
+      () => authClient.twoFactor.enable({ password: mfaPassword, method: 'totp' }),
       async ({ data }) => {
-        const challenge = await supabase.auth.mfa.challenge({ factorId: data.id });
-        if (challenge.error) throw challenge.error;
-        setFactorId(data.id);
-        setChallengeId(challenge.data.id);
-        setQrCode(data.totp.qr_code);
-        setTotpSecret(data.totp.secret);
+        const totpUrl = new URL(data.totpURI);
+        setQrCode('');
+        setTotpSecret(totpUrl.searchParams.get('secret') ?? '');
+        setBackupCodes(data.backupCodes ?? []);
+        setMfaPassword('');
         setScreen('mfa-enroll');
       },
     );
@@ -408,11 +342,12 @@ export default function AuthPage({
   async function handleVerifyEnrollment(event) {
     event.preventDefault();
     await runAction(
-      () => supabase.auth.mfa.verify({ factorId, challengeId, code: otp.trim() }),
+      () => authClient.twoFactor.verifyTotp({ code: otp.trim() }),
       async () => {
         setOtp('');
         setQrCode('');
         setTotpSecret('');
+        setBackupCodes([]);
         await refreshVerifiedFactor();
         await continueWithSession({ redirectToDashboard: true });
         setNotice({ kind: 'success', text: 'Two-factor authentication is enabled.' });
@@ -422,37 +357,20 @@ export default function AuthPage({
 
   async function beginMfaRemoval() {
     if (!verifiedFactor) return;
-    await runAction(
-      () => supabase.auth.mfa.challenge({ factorId: verifiedFactor.id }),
-      ({ data }) => {
-        setFactorId(verifiedFactor.id);
-        setChallengeId(data.id);
-        setScreen('mfa-disable');
-      },
-    );
+    setScreen('mfa-disable');
   }
 
   async function cancelMfaEnrollment() {
-    if (factorId) {
-      await runAction(
-        () => supabase.auth.mfa.unenroll({ factorId }),
-        () => setScreen(isAdminPage ? 'mfa-required' : 'account'),
-      );
-      return;
-    }
-    setScreen('account');
+    setMfaPassword('');
+    setScreen(isAdminPage ? 'mfa-required' : 'account');
   }
 
   async function handleVerifyRemoval(event) {
     event.preventDefault();
     await runAction(
+      () => authClient.twoFactor.disable({ password: mfaPassword }),
       async () => {
-        const verification = await supabase.auth.mfa.verify({ factorId, challengeId, code: otp.trim() });
-        if (verification.error) return verification;
-        return supabase.auth.mfa.unenroll({ factorId });
-      },
-      async () => {
-        setOtp('');
+        setMfaPassword('');
         setVerifiedFactor(null);
         setScreen('account');
         setNotice({ kind: 'success', text: 'Two-factor authentication has been disabled.' });
@@ -468,9 +386,10 @@ export default function AuthPage({
       return;
     }
     await runAction(
-      () => supabase.auth.updateUser({ password: newPassword }),
+      () => authClient.changePassword({ currentPassword, newPassword }),
       () => {
         setNewPassword('');
+        setCurrentPassword('');
         setNotice({ kind: 'success', text: 'Your password has been changed.' });
       },
     );
@@ -478,7 +397,7 @@ export default function AuthPage({
 
   async function handleSignOut() {
     await runAction(
-      () => supabase.auth.signOut(),
+      () => authClient.signOut(),
       () => {
         setSession(null);
         setScreen('sign-in');
@@ -495,16 +414,13 @@ export default function AuthPage({
     }
 
     await runAction(
-      () => supabase.functions.invoke('delete-account'),
-      async () => {
-        const { error } = await supabase.auth.signOut({ scope: 'local' });
+      () => apiRequest('/api/account/delete', { method: 'POST', body: {} }),
+      () => {
         setSession(null);
         setScreen('sign-in');
         setDeleteConfirmation('');
         setShowDeleteConfirmation(false);
-        setNotice(error
-          ? { kind: 'error', text: 'Your account was deleted, but this browser could not clear its saved session. Sign out and clear this site’s stored session.' }
-          : { kind: 'success', text: 'Your account and associated support requests have been deleted.' });
+        setNotice({ kind: 'success', text: 'Your account and associated support requests have been deleted.' });
       },
     );
   }
@@ -520,19 +436,7 @@ export default function AuthPage({
 
   let content;
 
-  if (!supabase) {
-    content = (
-      <>
-        <span className="auth-eyebrow">ACCOUNT SECURITY</span>
-        <h1>Sign in is not configured</h1>
-        <p className="auth-description">
-          {supabaseConfigurationError} For GitHub Pages, add these values as the
-          <code> VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>
-          {' '}GitHub Actions secrets, then redeploy. Never use a service-role key in the website.
-        </p>
-      </>
-    );
-  } else if (screen === 'loading') {
+  if (screen === 'loading') {
     content = null;
   } else if (screen === 'sign-up') {
     content = (
@@ -562,42 +466,32 @@ export default function AuthPage({
       <>
         <span className="auth-eyebrow">ACCOUNT RECOVERY</span>
         <h1>Reset your password</h1>
-        <p className="auth-description">We’ll email you a one-time verification code so you can securely choose a new password.</p>
+        <p className="auth-description">We’ll email you a secure, one-time link to choose a new password.</p>
         <form className="auth-form" onSubmit={handlePasswordReset}>
           <AuthField id="reset-email" label="Email address" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-          <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Sending code…' : 'Email me a code'}</button>
+          <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Sending link…' : 'Email me a reset link'}</button>
         </form>
         <p className="auth-switch"><button type="button" onClick={() => goTo('sign-in')}>Back to sign in</button></p>
       </>
     );
-  } else if (screen === 'verify-recovery-otp') {
+  } else if (screen === 'mfa-password') {
     content = (
       <>
-        <span className="auth-eyebrow">EMAIL VERIFICATION</span>
-        <h1>Enter your verification code</h1>
-        <p className="auth-description">If an account exists for <strong>{email}</strong>, we’ve emailed a six-digit code. Enter it below to continue.</p>
-        <form className="auth-form" onSubmit={handleVerifyRecoveryOtp}>
+        <span className="auth-eyebrow">TWO-FACTOR SECURITY</span>
+        <h1>Confirm your password</h1>
+        <p className="auth-description">Enter your current password to start authenticator setup.</p>
+        <form className="auth-form" onSubmit={(event) => { event.preventDefault(); beginMfaEnrollment(); }}>
           <AuthField
-            id="recovery-otp"
-            label="Six-digit email code"
-            type="text"
-            autoComplete="one-time-code"
-            inputMode="numeric"
-            pattern="[0-9]{6}"
-            maxLength={6}
-            value={recoveryOtp}
-            onChange={(event) => setRecoveryOtp(event.target.value.replace(/\D/g, '').slice(0, 6))}
+            id="mfa-password"
+            label="Current password"
+            type="password"
+            autoComplete="current-password"
+            value={mfaPassword}
+            onChange={(event) => setMfaPassword(event.target.value)}
           />
-          <button className="auth-submit" type="submit" disabled={busy || recoveryOtp.length !== 6}>{busy ? 'Verifying…' : 'Verify code'}</button>
+          <button className="auth-submit" type="submit" disabled={busy || !mfaPassword}>{busy ? 'Starting…' : 'Continue'}</button>
         </form>
-        <div className="auth-recovery-actions">
-          <button className="auth-secondary" type="button" onClick={handleResendRecoveryOtp} disabled={busy || recoveryResendSeconds > 0}>
-            {recoveryResendSeconds > 0 ? `Resend code in ${recoveryResendSeconds}s` : 'Resend code'}
-          </button>
-          <button className="auth-switch-button" type="button" disabled={busy} onClick={() => { setRecoveryOtp(''); setRecoveryResendSeconds(0); goTo('forgot-password'); }}>
-            Change email
-          </button>
-        </div>
+        <p className="auth-switch"><button type="button" onClick={cancelMfaEnrollment}>Cancel</button></p>
       </>
     );
   } else if (screen === 'mfa-challenge') {
@@ -629,9 +523,16 @@ export default function AuthPage({
       <>
         <span className="auth-eyebrow">TWO-FACTOR SECURITY</span>
         <h1>Set up your authenticator</h1>
-        <p className="auth-description">Scan this QR code with an authenticator app, then enter the six-digit code it generates.</p>
+        <p className="auth-description">Add the setup key to your authenticator app, then enter the six-digit code it generates.</p>
         {qrCode && <img className="auth-qr" src={qrCode} alt="Authenticator setup QR code" />}
         <p className="auth-secret"><strong>Setup key</strong><br /><code>{totpSecret}</code></p>
+        {backupCodes.length > 0 && (
+          <div className="auth-secret">
+            <strong>Save these recovery codes</strong>
+            <p>Each code can be used once if you lose access to your authenticator.</p>
+            <code>{backupCodes.join(' · ')}</code>
+          </div>
+        )}
         <form className="auth-form" onSubmit={handleVerifyEnrollment}>
           <AuthField id="enroll-otp" label="Authenticator code" type="text" autoComplete="one-time-code" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))} />
           <button className="auth-submit" type="submit" disabled={busy || otp.length !== 6}>{busy ? 'Verifying…' : 'Enable two-factor authentication'}</button>
@@ -644,10 +545,10 @@ export default function AuthPage({
       <>
         <span className="auth-eyebrow">TWO-FACTOR SECURITY</span>
         <h1>Confirm it’s you</h1>
-        <p className="auth-description">Enter a current authenticator code to disable two-factor authentication.</p>
+        <p className="auth-description">Enter your current password to disable two-factor authentication.</p>
         <form className="auth-form" onSubmit={handleVerifyRemoval}>
-          <AuthField id="disable-otp" label="Authenticator code" type="text" autoComplete="one-time-code" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))} />
-          <button className="auth-submit" type="submit" disabled={busy || otp.length !== 6}>{busy ? 'Verifying…' : 'Verify and disable'}</button>
+          <AuthField id="disable-password" label="Current password" type="password" autoComplete="current-password" value={mfaPassword} onChange={(event) => setMfaPassword(event.target.value)} />
+          <button className="auth-submit" type="submit" disabled={busy || !mfaPassword}>{busy ? 'Verifying…' : 'Verify and disable'}</button>
         </form>
         <p className="auth-switch"><button type="button" onClick={() => goTo('account')}>Cancel</button></p>
       </>
@@ -657,8 +558,11 @@ export default function AuthPage({
       <>
         <span className="auth-eyebrow">ACCOUNT SECURITY</span>
         <h1>Choose a new password</h1>
-        <p className="auth-description">Your email is verified. Use at least 8 characters, including uppercase and lowercase letters, a number, and a special character.</p>
+        <p className="auth-description">Use at least 8 characters, including uppercase and lowercase letters, a number, and a special character.</p>
         <form className="auth-form" onSubmit={handleSetNewPassword}>
+          {!new URLSearchParams(window.location.search).has('token') && session?.user && (
+            <AuthField id="required-current-password" label="Current password" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
+          )}
           <AuthField id="recovery-password" label="New password" type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
           <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Updating…' : 'Update password'}</button>
         </form>
@@ -681,6 +585,7 @@ export default function AuthPage({
         </section>
         <form className="auth-form auth-password-form" onSubmit={handleChangePassword}>
           <h2>Change password</h2>
+          <AuthField id="account-current-password" label="Current password" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
           <AuthField id="account-new-password" label="New password (8+ characters, upper/lowercase, number and symbol)" type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
           <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Updating…' : 'Change password'}</button>
         </form>

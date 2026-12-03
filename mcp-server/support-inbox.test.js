@@ -3,8 +3,8 @@ import test from 'node:test';
 import { listSupportRequests, replyToSupportRequest } from './support-inbox.js';
 
 const config = {
-  supabaseUrl: 'https://example-project.supabase.co',
-  serviceRoleKey: 'private-service-role-key',
+  apiUrl: 'https://api.sushilpokharel00.com.np',
+  apiToken: 'test-token-with-more-than-thirty-two-characters',
 };
 
 function jsonResponse(status, value) {
@@ -26,24 +26,23 @@ const request = {
   replied_at: null,
 };
 
-test('lists the newest support requests without exposing the service-role key', async () => {
+test('lists support requests through the authenticated Worker API', async () => {
   let requestUrl;
   let requestOptions;
   const result = await listSupportRequests(config, async (url, options) => {
     requestUrl = new URL(url);
     requestOptions = options;
-    return jsonResponse(200, [request]);
+    return jsonResponse(200, { requests: [request] });
   });
 
-  assert.equal(requestUrl.pathname, '/rest/v1/support_requests');
-  assert.equal(requestUrl.searchParams.get('limit'), '100');
-  assert.equal(requestUrl.searchParams.get('order'), 'created_at.desc');
-  assert.equal(requestOptions.headers.apikey, config.serviceRoleKey);
+  assert.equal(requestUrl.pathname, '/api/mcp/support');
+  assert.equal(requestOptions.headers.authorization, `Bearer ${config.apiToken}`);
+  assert.equal(requestOptions.redirect, 'manual');
   assert.equal(result.requests.length, 1);
-  assert.equal(JSON.stringify(result).includes(config.serviceRoleKey), false);
+  assert.equal(JSON.stringify(result).includes(config.apiToken), false);
 });
 
-test('replies to a support request and validates input before requesting Supabase', async () => {
+test('replies to support requests and validates input before calling the Worker', async () => {
   let requestUrl;
   let requestBody;
   const result = await replyToSupportRequest({
@@ -52,35 +51,24 @@ test('replies to a support request and validates input before requesting Supabas
   }, config, async (url, options) => {
     requestUrl = new URL(url);
     requestBody = JSON.parse(options.body);
-    return jsonResponse(200, [{
+    return jsonResponse(200, {
       ...request,
-      admin_reply: requestBody.admin_reply,
-      replied_at: requestBody.replied_at,
-    }]);
+      admin_reply: requestBody.reply,
+      replied_at: '2026-10-10T12:10:00Z',
+    });
   });
 
-  assert.equal(requestUrl.searchParams.get('id'), `eq.${request.id}`);
-  assert.equal(requestBody.admin_reply, 'We can help with that.');
-  assert.equal(typeof requestBody.replied_at, 'string');
+  assert.equal(requestUrl.pathname, `/api/mcp/support/${request.id}/reply`);
+  assert.deepEqual(requestBody, { reply: 'We can help with that.' });
   assert.equal(result.updated, true);
   assert.equal(result.request.admin_reply, 'We can help with that.');
 
-  await assert.rejects(
-    replyToSupportRequest({ requestId: 'bad-id', reply: 'Hello' }, config),
-    /valid UUID/,
-  );
-  await assert.rejects(
-    replyToSupportRequest({ requestId: request.id, reply: '  ' }, config),
-    /between 1 and 3000 characters/,
-  );
+  await assert.rejects(replyToSupportRequest({ requestId: 'bad-id', reply: 'Hello' }, config), /valid UUID/);
+  await assert.rejects(replyToSupportRequest({ requestId: request.id, reply: '  ' }, config), /between 1 and 3000/);
 });
 
-test('requires trusted MCP configuration and rejects redirects', async () => {
-  await assert.rejects(listSupportRequests({
-    supabaseUrl: config.supabaseUrl,
-    serviceRoleKey: '',
-  }), /SUPABASE_SERVICE_ROLE_KEY/);
-
+test('requires a valid MCP token and rejects Worker redirects', async () => {
+  await assert.rejects(listSupportRequests({ apiUrl: config.apiUrl, apiToken: '' }), /MCP_API_TOKEN/);
   await assert.rejects(
     listSupportRequests(config, async () => jsonResponse(307, {})),
     /redirects are not allowed/,

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { openExternalUrl } from './native-app.js';
-import { getFunctionErrorMessage } from './lib/function-error.js';
-import { supabase } from './lib/supabase.js';
+import { apiRequest } from './lib/api.js';
 import { sitePath } from './site-path.js';
 
 const contactEmail = 'pokharelsushil242@googlemail.com';
@@ -558,14 +557,11 @@ export function NewsletterSignup() {
       setNotice('Enter your email address to continue.');
       return;
     }
-    if (!supabase) {
-      setNotice('Newsletter subscriptions are temporarily unavailable. Please try again later.');
-      return;
-    }
     setBusy(true);
     setNotice('');
     try {
-      const { data: result, error } = await supabase.functions.invoke('newsletter', {
+      const result = await apiRequest('/api/newsletter', {
+        method: 'POST',
         body: {
           action: 'subscribe',
           email,
@@ -573,12 +569,10 @@ export function NewsletterSignup() {
           consent: true,
         },
       });
-      if (error) throw error;
-      if (!result?.ok) throw new Error(result?.error || 'Could not request your subscription.');
       form.reset();
       setNotice(result.message || 'Check your email for a confirmation link.');
     } catch (error) {
-      setNotice(await getFunctionErrorMessage(error, 'Could not request your subscription. Please try again later.'));
+      setNotice(error.message || 'Could not request your subscription. Please try again later.');
     } finally {
       setBusy(false);
     }
@@ -625,21 +619,20 @@ export function NewsletterActionPage({ Header, Footer }) {
   }, [token]);
 
   async function handleAction() {
-    if (!supabase || !token) {
+    if (!token) {
       setState('error');
       return;
     }
     setState('working');
     try {
-      const { data, error } = await supabase.functions.invoke('newsletter', {
+      await apiRequest('/api/newsletter', {
+        method: 'POST',
         body: { action, token },
       });
-      if (error) throw error;
-      if (!data?.ok) throw new Error(data?.error || 'The newsletter request could not be completed.');
       setState(action === 'confirm' ? 'confirmed' : 'unsubscribed');
     } catch (error) {
       setState('error');
-      setNotice(await getFunctionErrorMessage(error, 'The newsletter request could not be completed.'));
+      setNotice(error.message || 'The newsletter request could not be completed.');
     }
   }
 
@@ -685,23 +678,10 @@ export function PublicPostsPage({ Header, Footer }) {
       'Read posts approved for publication by the site administrator.',
       '/posts',
     );
-    if (!supabase) {
-      setState('unconfigured');
-      return;
-    }
     let active = true;
-    supabase.from('user_posts')
-      .select('id, title, content, category, featured, updated_at')
-      .eq('status', 'approved')
-      .order('featured', { ascending: false })
-      .order('updated_at', { ascending: false })
-      .limit(50)
-      .then(({ data, error }) => {
+    apiRequest('/api/posts')
+      .then((data) => {
         if (!active) return;
-        if (error) {
-          setState('error');
-          return;
-        }
         setPosts(data);
         setState('ready');
       })
@@ -721,7 +701,6 @@ export function PublicPostsPage({ Header, Footer }) {
       path="/posts"
     >
       {state === 'loading' && null}
-      {state === 'unconfigured' && <p>Published posts are temporarily unavailable.</p>}
       {state === 'error' && <p role="alert">Published posts could not be loaded. Please try again later.</p>}
       {state === 'ready' && posts.length === 0 && <p>There are no published posts yet.</p>}
       {posts.map((post) => (
@@ -755,21 +734,14 @@ export function HomeContent() {
   }, [siteSettings.site_description, siteSettings.site_name]);
 
   useEffect(() => {
-    if (!supabase) return undefined;
     let active = true;
-    supabase.from('site_settings')
-      .select('is_maintenance, maintenance_title, maintenance_message, site_name, site_description')
-      .eq('id', 1)
-      .single()
-      .then(({ data, error }) => {
+    apiRequest('/api/settings')
+      .then((data) => {
         if (!active) return;
-        if (error) {
-          setSettingsWarning('The latest website status is temporarily unavailable; the default status is shown.');
-          return;
-        }
         setSiteSettings(data);
       })
-      .catch(() => {
+      .catch((error) => {
+        console.error('Could not load website settings.', error);
         if (active) setSettingsWarning('The latest website status is temporarily unavailable; the default status is shown.');
       });
     return () => { active = false; };

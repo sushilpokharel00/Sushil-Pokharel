@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { supabase } from './lib/supabase.js';
+import { apiRequest } from './lib/api.js';
 
 const emptyMetrics = {
   totalUsers: 0,
@@ -33,10 +33,13 @@ export default function AdminPlatformPanel() {
   const [busy, setBusy] = useState(false);
 
   const invokeAdmin = useCallback(async (body) => {
-    const { data, error } = await supabase.functions.invoke('admin-platform', { body });
-    if (error) throw error;
-    if (data?.error) throw new Error(data.error);
-    return data;
+    const readActions = ['dashboard', 'users', 'pending-posts', 'announcements', 'newsletter-campaigns', 'audit-log'];
+    if (readActions.includes(body.action)) {
+      const query = new URLSearchParams({ action: body.action });
+      if (body.page) query.set('page', String(body.page));
+      return apiRequest(`/api/admin?${query}`);
+    }
+    return apiRequest('/api/admin', { method: 'POST', body });
   }, []);
 
   const loadData = useCallback(async () => {
@@ -45,31 +48,17 @@ export default function AdminPlatformPanel() {
       const [dashboard, usersResult, postsResult, announcementsResult, campaignsResult, auditResult] = await Promise.all([
         invokeAdmin({ action: 'dashboard' }),
         invokeAdmin({ action: 'users', page: 1 }),
-        supabase.from('user_posts')
-          .select('id, user_id, title, content, category, featured_image_path, status, moderation_note, featured, created_at')
-          .eq('status', 'pending').order('created_at', { ascending: true }).limit(100),
-        supabase.from('announcements')
-          .select('id, title, body, published, published_at, created_at')
-          .order('created_at', { ascending: false }).limit(50),
+        invokeAdmin({ action: 'pending-posts' }),
+        invokeAdmin({ action: 'announcements' }),
         invokeAdmin({ action: 'newsletter-campaigns' }),
         invokeAdmin({ action: 'audit-log' }),
       ]);
-      if (postsResult.error) throw postsResult.error;
-      if (announcementsResult.error) throw announcementsResult.error;
-      const postsWithImages = await Promise.all(postsResult.data.map(async (post) => {
-        if (!post.featured_image_path) return { ...post, featured_image_url: '' };
-        const { data, error } = await supabase.storage
-          .from('user-post-images')
-          .createSignedUrl(post.featured_image_path, 3600);
-        if (error) throw error;
-        return { ...post, featured_image_url: data.signedUrl };
-      }));
       setMetrics(dashboard.metrics);
       setUsers(usersResult.users);
       setUserPage(1);
       setHasMoreUsers(usersResult.hasMore);
-      setPendingPosts(postsWithImages);
-      setAnnouncements(announcementsResult.data);
+      setPendingPosts(postsResult.posts);
+      setAnnouncements(announcementsResult.announcements);
       setCampaigns(campaignsResult.campaigns);
       setAuditLog(auditResult.events);
     } catch (error) {
@@ -84,32 +73,13 @@ export default function AdminPlatformPanel() {
   }, [loadData]);
 
   useEffect(() => {
-    if (!supabase) return undefined;
-    const channel = supabase.channel('admin-dashboard-audit-log')
-      .on('postgres_changes', {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'admin_audit_log',
-      }, (payload) => {
-        if (!payload.new?.id) return;
-        setAuditLog((current) => [
-          payload.new,
-          ...current.filter((event) => event.id !== payload.new.id),
-        ].slice(0, 100));
-      })
-      .subscribe((status, error) => {
-        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          console.error('Live administrator audit updates are unavailable.', error);
-          setNotice({ kind: 'error', text: 'Live audit updates are unavailable. Use Refresh dashboard to load recent events.' });
-        }
-      });
-
-    return () => {
-      supabase.removeChannel(channel).catch((error) => {
-        console.error('Could not close the administrator audit subscription.', error);
-      });
-    };
-  }, []);
+    const intervalId = window.setInterval(() => {
+      invokeAdmin({ action: 'audit-log' })
+        .then((result) => setAuditLog(result.events))
+        .catch((error) => console.warn('Administrator audit log refresh failed.', error));
+    }, 60_000);
+    return () => window.clearInterval(intervalId);
+  }, [invokeAdmin]);
 
   async function run(action, successMessage) {
     setBusy(true);
@@ -131,13 +101,11 @@ export default function AdminPlatformPanel() {
     const note = status === 'rejected' ? window.prompt('Optional review note for the author:', '') : '';
     if (note === null) return;
     await run(async () => {
-      const { error } = await supabase.from('user_posts').update({
+      await apiRequest(`/api/admin/posts/${post.id}`, { method: 'POST', body: {
         status,
         featured,
         moderation_note: note.trim() || null,
-        reviewed_at: new Date().toISOString(),
-      }).eq('id', post.id);
-      if (error) throw error;
+      } });
     }, status === 'approved' ? 'Post approved.' : 'Post rejected with a review note.');
   }
 
@@ -154,28 +122,23 @@ export default function AdminPlatformPanel() {
       return;
     }
     await run(async () => {
-      const { error } = await supabase.from('user_posts')
-        .update({ title, content, category: values.category })
-        .eq('id', post.id)
-        .eq('status', 'pending');
-      if (error) throw error;
+      await apiRequest(`/api/admin/posts/${post.id}`, {
+        method: 'PATCH',
+        body: { title, content, category: values.category },
+      });
     }, 'Post edits saved.');
   }
 
   async function handleAnnouncement(event) {
     event.preventDefault();
     await run(async () => {
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError) throw userError;
-      if (!user) throw new Error('Sign in again before publishing an announcement.');
-      const { error } = await supabase.from('announcements').insert({
+      await apiRequest('/api/admin/announcements', {
+        method: 'POST',
+        body: {
         title: announcementTitle.trim(),
         body: announcementBody.trim(),
-        published: true,
-        published_at: new Date().toISOString(),
-        created_by: user.id,
+        },
       });
-      if (error) throw error;
       setAnnouncementTitle('');
       setAnnouncementBody('');
     }, 'Announcement published.');
@@ -184,8 +147,7 @@ export default function AdminPlatformPanel() {
   async function deleteAnnouncement(id) {
     if (!window.confirm('Delete this announcement?')) return;
     await run(async () => {
-      const { error } = await supabase.from('announcements').delete().eq('id', id);
-      if (error) throw error;
+      await apiRequest(`/api/admin/announcements/${id}`, { method: 'DELETE' });
     }, 'Announcement deleted.');
   }
 
@@ -319,7 +281,7 @@ export default function AdminPlatformPanel() {
                 </table>
               </div>
             ) : <p className="support-empty">No administrator actions have been recorded yet.</p>}
-            <p className="admin-updated">Edge Function errors and runtime logs are available in <a href="https://supabase.com/dashboard/project/afbyphuozsdsajzngndq/logs" target="_blank" rel="noreferrer">Supabase Logs</a>.</p>
+            <p className="admin-updated">Worker errors and request logs are available in the <a href="https://dash.cloudflare.com/" target="_blank" rel="noreferrer">Cloudflare dashboard</a>.</p>
           </section>
 
           <section className="admin-platform-section" aria-labelledby="admin-user-management-title">

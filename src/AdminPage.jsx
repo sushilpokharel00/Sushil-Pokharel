@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { supabase } from './lib/supabase.js';
+import { apiRequest } from './lib/api.js';
+import { authClient, isSuperAdmin } from './lib/auth-client.js';
 import { sitePath } from './site-path.js';
 import AdminPlatformPanel from './AdminPlatformPanel.jsx';
 
@@ -35,22 +36,9 @@ export default function AdminPage() {
   async function loadSupportRequests() {
     setRequestsLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('support_requests')
-        .select('id, requester_email, subject, message, admin_reply, created_at, replied_at, category, priority, status, attachment_path')
-        .order('created_at', { ascending: false })
-        .limit(100);
-      if (error) throw error;
-      const withAttachments = await Promise.all(data.map(async (request) => {
-        if (!request.attachment_path) return { ...request, attachment_url: '' };
-        const { data: file, error: fileError } = await supabase.storage
-          .from('support-attachments')
-          .createSignedUrl(request.attachment_path, 3600);
-        if (fileError) throw fileError;
-        return { ...request, attachment_url: file.signedUrl };
-      }));
-      setRequests(withAttachments);
-      setStatusDrafts(Object.fromEntries(withAttachments.map((request) => [request.id, request.status])));
+      const { requests: data } = await apiRequest('/api/admin/support');
+      setRequests(data);
+      setStatusDrafts(Object.fromEntries(data.map((request) => [request.id, request.status])));
     } finally {
       setRequestsLoading(false);
     }
@@ -60,42 +48,24 @@ export default function AdminPage() {
     let isMounted = true;
 
     async function loadAdminSettings() {
-      if (!supabase) {
-        if (isMounted) setAccess('unconfigured');
-        return;
-      }
-
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-      if (sessionError) throw sessionError;
-      if (!session) {
+      const { data: session } = await authClient.getSession();
+      if (!session?.user) {
         if (isMounted) setAccess('signed-out');
         return;
       }
 
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError) throw userError;
-      if (!user) {
-        if (isMounted) setAccess('signed-out');
-        return;
-      }
-      if (user.app_metadata?.role !== 'super_admin') {
+      const user = session.user;
+      if (!isSuperAdmin(user)) {
         if (isMounted) setAccess('forbidden');
         return;
       }
 
-      const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-      if (assuranceError) throw assuranceError;
-      if (assurance.currentLevel !== 'aal2') {
+      if (!user.twoFactorEnabled) {
         if (isMounted) setAccess('mfa-required');
         return;
       }
 
-      const { data, error } = await supabase
-        .from('site_settings')
-        .select('site_status, is_maintenance, maintenance_title, maintenance_message, support_online, site_name, site_description, updated_at')
-        .eq('id', 1)
-        .single();
-      if (error) throw error;
+      const data = await apiRequest('/api/settings');
       await loadSupportRequests();
 
       if (isMounted) {
@@ -122,21 +92,17 @@ export default function AdminPage() {
     setNotice(null);
 
     try {
-      const { data, error } = await supabase
-        .from('site_settings')
-        .update({
+      const data = await apiRequest('/api/admin/settings', {
+        method: 'PUT',
+        body: {
           site_status: settings.site_status,
-          is_maintenance: settings.site_status === 'maintenance',
           maintenance_title: settings.maintenance_title.trim(),
           maintenance_message: settings.maintenance_message.trim(),
           support_online: settings.support_online,
           site_name: settings.site_name.trim(),
           site_description: settings.site_description.trim(),
-        })
-        .eq('id', 1)
-        .select('site_status, is_maintenance, maintenance_title, maintenance_message, support_online, site_name, site_description, updated_at')
-        .single();
-      if (error) throw error;
+        },
+      });
       setSettings(data);
       setNotice({ kind: 'success', text: 'Your website status and message are saved.' });
     } catch (error) {
@@ -157,17 +123,13 @@ export default function AdminPage() {
     setReplyingTo(request.id);
     setNotice(null);
     try {
-      const { data, error } = await supabase
-        .from('support_requests')
-        .update({
+      const data = await apiRequest(`/api/admin/support/${request.id}`, {
+        method: 'PATCH',
+        body: {
           admin_reply: reply,
-          replied_at: new Date().toISOString(),
           status: statusDrafts[request.id] ?? request.status,
-        })
-        .eq('id', request.id)
-        .select('id, admin_reply, replied_at, status')
-        .single();
-      if (error) throw error;
+        },
+      });
 
       setRequests((current) => current.map((item) => (
         item.id === data.id ? { ...item, ...data } : item
@@ -188,7 +150,7 @@ export default function AdminPage() {
     content = (
       <>
         <h1>Admin access is not configured</h1>
-        <p className="auth-description">Configure Supabase Auth and apply the site settings migration before using the admin dashboard.</p>
+        <p className="auth-description">Configure the Cloudflare API Worker and apply the D1 schema before using the admin dashboard.</p>
       </>
     );
   } else if (access === 'signed-out') {
@@ -203,7 +165,7 @@ export default function AdminPage() {
     content = (
       <>
         <h1>Administrator access required</h1>
-        <p className="auth-description">This account is not a Super Admin. Only an account granted the trusted super_admin role in Supabase can manage the website.</p>
+        <p className="auth-description">This account is not a Super Admin. Only an account granted the administrator role can manage the website.</p>
         <a className="auth-submit admin-inline-link" href={sitePath('/account/security')}>Go to account security</a>
       </>
     );
@@ -418,7 +380,7 @@ export default function AdminPage() {
     content = (
       <>
         <h1>Could not check administrator access</h1>
-        <p className="auth-description">Try again after confirming that Supabase is available and the site settings migration has been applied.</p>
+        <p className="auth-description">Try again after confirming that the Cloudflare API Worker is available and the D1 schema has been applied.</p>
       </>
     );
   }

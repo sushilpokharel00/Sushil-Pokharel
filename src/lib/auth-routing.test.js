@@ -46,8 +46,8 @@ test('auth redirects use only the official production origin', () => {
   assert.throws(() => getAuthRedirectUrl('/reset-password', 'https://sushilpokharel00.com.np/path'));
 });
 
-test('password recovery links are detected in the hash or query string', () => {
-  assert.equal(isPasswordRecoveryUrl({ hash: '#access_token=token&type=recovery', search: '' }), true);
-  assert.equal(isPasswordRecoveryUrl({ hash: '', search: '?type=recovery' }), true);
-  assert.equal(isPasswordRecoveryUrl({ hash: '#access_token=token&type=signup', search: '' }), false);
+test('password recovery links are detected from Better Auth reset tokens', () => {
+  assert.equal(isPasswordRecoveryUrl({ hash: '', search: '?token=reset-token' }), true);
+  assert.equal(isPasswordRecoveryUrl({ hash: '', search: '?token=reset-token&error=expired' }), false);
+  assert.equal(isPasswordRecoveryUrl({ hash: '', search: '?type=signup' }), false);
 });

@@ -1,0 +1,23 @@
+name = "sushil-pokharel-api"
+main = "worker/src/index.js"
+compatibility_date = "2026-12-03"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[[routes]]
+pattern = "api.sushilpokharel00.com.np"
+custom_domain = true
+
+[vars]
+SITE_ORIGIN = "https://sushilpokharel00.com.np"
+ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
+NEWSLETTER_FROM_EMAIL = "Sushil Pokharel <newsletter@sushilpokharel00.com.np>"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sushil-pokharel"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "sushil-pokharel-files"

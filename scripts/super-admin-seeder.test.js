@@ -1,134 +1,68 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  DEFAULT_SUPER_ADMIN_EMAIL,
-  seedSuperAdmin,
-} from './super-admin-seeder.js';
+import { DEFAULT_SUPER_ADMIN_EMAIL, seedSuperAdmin } from './super-admin-seeder.js';
 
 const environment = {
-  SUPABASE_URL: 'https://project.supabase.co',
-  SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key',
-  SUPER_ADMIN_PASSWORD: 'Strong-Passphrase-2030!',
+  MCP_API_URL: 'https://api.sushilpokharel00.com.np',
+  MCP_API_TOKEN: 'test-token-with-more-than-thirty-two-characters',
 };
 
-function makeAdminClient({ users = [], createError = null } = {}) {
-  const calls = { list: [], create: [], update: [] };
-  const client = {
-    auth: {
-      admin: {
-        async listUsers(options) {
-          calls.list.push(options);
-          return { data: { users }, error: null };
-        },
-        async createUser(input) {
-          calls.create.push(input);
-          return {
-            data: { user: createError ? null : { id: 'seeded-id', email: input.email } },
-            error: createError,
-          };
-        },
-        async updateUserById(id, input) {
-          calls.update.push({ id, input });
-          return { error: null };
-        },
-      },
-    },
+function jsonResponse(status, value) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => value,
   };
-  return { client, calls };
 }
 
-test('creates the configured Super Admin through Supabase Auth with a strong secret password', async () => {
-  const { client, calls } = makeAdminClient();
-  const result = await seedSuperAdmin(environment, (url, key) => {
-    assert.equal(url, environment.SUPABASE_URL);
-    assert.equal(key, environment.SUPABASE_SERVICE_ROLE_KEY);
-    return client;
+test('promotes the configured account through the authenticated Worker API', async () => {
+  let requestUrl;
+  let requestOptions;
+  const result = await seedSuperAdmin(environment, async (url, options) => {
+    requestUrl = new URL(url);
+    requestOptions = options;
+    return jsonResponse(200, {
+      email: DEFAULT_SUPER_ADMIN_EMAIL,
+      role: 'super_admin',
+      note: 'Sign out and sign back in to refresh the administrator role.',
+    });
   });
 
-  assert.equal(result.action, 'created');
-  assert.equal(result.email, 'admin@sushilpokharel00.com.np');
-  assert.deepEqual(calls.create, [{
+  assert.equal(requestUrl.pathname, '/api/mcp/users/grant-admin');
+  assert.equal(requestOptions.headers.authorization, `Bearer ${environment.MCP_API_TOKEN}`);
+  assert.deepEqual(JSON.parse(requestOptions.body), {
     email: DEFAULT_SUPER_ADMIN_EMAIL,
-    password: environment.SUPER_ADMIN_PASSWORD,
-    email_confirm: true,
-    app_metadata: { role: 'super_admin' },
-  }]);
-  assert.equal(calls.update.length, 0);
+    confirmationEmail: DEFAULT_SUPER_ADMIN_EMAIL,
+  });
+  assert.equal(result.action, 'promoted');
+  assert.equal(result.email, DEFAULT_SUPER_ADMIN_EMAIL);
+  assert.equal(result.role, 'super_admin');
+  assert.equal(JSON.stringify(result).includes(environment.MCP_API_TOKEN), false);
 });
 
-test('promotes an existing confirmed account without changing its password or other app metadata', async () => {
-  const { client, calls } = makeAdminClient({
-    users: [{
-      id: 'existing-id',
-      email: DEFAULT_SUPER_ADMIN_EMAIL.toUpperCase(),
-      email_confirmed_at: '2026-10-01T00:00:00Z',
-      app_metadata: { provider: 'email', custom: 'preserved', role: 'admin' },
-    }],
-  });
-
+test('normalizes the configured email and rejects an invalid address before calling the API', async () => {
   const result = await seedSuperAdmin({
     ...environment,
-    SUPER_ADMIN_PASSWORD: undefined,
-  }, () => client);
+    SUPER_ADMIN_EMAIL: ' Admin@Example.com ',
+  }, async () => jsonResponse(200, { email: 'admin@example.com', role: 'super_admin' }));
+  assert.equal(result.email, 'admin@example.com');
 
-  assert.equal(result.action, 'promoted');
-  assert.deepEqual(calls.update, [{
-    id: 'existing-id',
-    input: {
-      app_metadata: { provider: 'email', custom: 'preserved', role: 'super_admin' },
-    },
-  }]);
-  assert.equal(calls.create.length, 0);
+  await assert.rejects(seedSuperAdmin({
+    ...environment,
+    SUPER_ADMIN_EMAIL: 'not-an-email',
+  }, async () => {
+    throw new Error('fetch must not be called');
+  }), /valid email address/);
 });
 
-test('does not mutate an account that already has the Super Admin role', async () => {
-  const { client, calls } = makeAdminClient({
-    users: [{
-      id: 'existing-id',
-      email: DEFAULT_SUPER_ADMIN_EMAIL,
-      email_confirmed_at: '2026-10-01T00:00:00Z',
-      app_metadata: { role: 'super_admin' },
-    }],
-  });
-
-  const result = await seedSuperAdmin(environment, () => client);
-  assert.equal(result.action, 'unchanged');
-  assert.equal(calls.create.length, 0);
-  assert.equal(calls.update.length, 0);
-});
-
-test('requires a strong password only when creating the initial account', async () => {
-  const { client, calls } = makeAdminClient();
-  await assert.rejects(
-    seedSuperAdmin({
-      ...environment,
-      SUPER_ADMIN_PASSWORD: 'short',
-    }, () => client),
-    /at least 16 characters/,
-  );
-  assert.equal(calls.create.length, 0);
-});
-
-test('does not promote an unconfirmed existing account', async () => {
-  const { client, calls } = makeAdminClient({
-    users: [{
-      id: 'existing-id',
-      email: DEFAULT_SUPER_ADMIN_EMAIL,
-      app_metadata: {},
-    }],
-  });
-  await assert.rejects(seedSuperAdmin(environment, () => client), /email must be confirmed/);
-  assert.equal(calls.update.length, 0);
-});
-
-test('requires a trusted project URL and server-only service role key', async () => {
-  const { client } = makeAdminClient();
-  await assert.rejects(
-    seedSuperAdmin({ ...environment, SUPABASE_URL: 'https://example.com' }, () => client),
-    /HTTPS Supabase project URL/,
-  );
-  await assert.rejects(
-    seedSuperAdmin({ ...environment, SUPABASE_SERVICE_ROLE_KEY: '' }, () => client),
-    /SUPABASE_SERVICE_ROLE_KEY/,
-  );
+test('requires a valid Worker configuration and reports API failures', async () => {
+  await assert.rejects(seedSuperAdmin({
+    ...environment,
+    MCP_API_TOKEN: '',
+  }), /MCP_API_TOKEN/);
+  await assert.rejects(seedSuperAdmin({
+    ...environment,
+    MCP_API_URL: 'not-a-url',
+  }), /MCP_API_URL/);
+  await assert.rejects(seedSuperAdmin(environment, async () => jsonResponse(403, { error: 'Access denied.' })), /Access denied/);
 });

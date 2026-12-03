@@ -3,15 +3,8 @@ import test from 'node:test';
 import { grantSiteAdmin } from './admin-users.js';
 
 const config = {
-  supabaseUrl: 'https://example-project.supabase.co',
-  serviceRoleKey: 'local-test-service-role-key',
-};
-const verifiedAdminCandidate = {
-  id: 'user-123',
-  email: 'admin@example.com',
-  email_confirmed_at: '2026-10-08T12:00:00Z',
-  app_metadata: { provider: 'email', role: 'user' },
-  factors: [{ factor_type: 'totp', status: 'verified' }],
+  apiUrl: 'https://api.sushilpokharel00.com.np',
+  apiToken: 'test-token-with-more-than-thirty-two-characters',
 };
 
 function jsonResponse(status, value) {
@@ -22,95 +15,70 @@ function jsonResponse(status, value) {
   };
 }
 
-test('grants Super Admin to a confirmed MFA account and preserves existing app metadata', async () => {
-  const requests = [];
+test('grants the admin role through the Worker with explicit email confirmation', async () => {
+  let requestUrl;
+  let requestOptions;
   const result = await grantSiteAdmin({
     email: 'ADMIN@example.com',
     confirmationEmail: 'admin@example.com',
   }, config, async (url, options) => {
-    requests.push({ url: new URL(url), options });
-    if (options.method === 'PUT') {
-      return jsonResponse(200, {
-        user: {
-          id: verifiedAdminCandidate.id,
-          email: verifiedAdminCandidate.email,
-          app_metadata: { provider: 'email', role: 'super_admin' },
-        },
-      });
-    }
-    return jsonResponse(200, { users: [verifiedAdminCandidate] });
+    requestUrl = new URL(url);
+    requestOptions = options;
+    return jsonResponse(200, {
+      updated: true,
+      userId: 'user-123',
+      email: 'admin@example.com',
+      role: 'super_admin',
+      note: 'Sign out and sign back in.',
+    });
   });
 
-  assert.equal(requests[0].url.pathname, '/auth/v1/admin/users');
-  assert.equal(requests[0].options.redirect, 'manual');
-  assert.equal(requests[1].options.method, 'PUT');
-  assert.deepEqual(JSON.parse(requests[1].options.body), {
-    app_metadata: { provider: 'email', role: 'super_admin' },
+  assert.equal(requestUrl.pathname, '/api/mcp/users/grant-admin');
+  assert.equal(requestOptions.method, 'POST');
+  assert.equal(requestOptions.headers.authorization, `Bearer ${config.apiToken}`);
+  assert.deepEqual(JSON.parse(requestOptions.body), {
+    email: 'admin@example.com',
+    confirmationEmail: 'admin@example.com',
   });
   assert.equal(result.updated, true);
   assert.equal(result.role, 'super_admin');
-  assert.equal(JSON.stringify(result).includes(config.serviceRoleKey), false);
+  assert.equal(JSON.stringify(result).includes(config.apiToken), false);
 });
 
-test('requires explicit matching email confirmation before searching Supabase', async () => {
+test('does not make the privileged request unless emails exactly match', async () => {
   await assert.rejects(
-    grantSiteAdmin({
-      email: 'admin@example.com',
-      confirmationEmail: 'different@example.com',
-    }, config, async () => {
+    grantSiteAdmin({ email: 'admin@example.com', confirmationEmail: 'different@example.com' }, config, async () => {
       throw new Error('fetch must not be called');
     }),
     /must exactly match email/,
   );
 });
 
-test('does not promote unconfirmed accounts', async () => {
+test('requires a valid Worker endpoint and MCP token', async () => {
   await assert.rejects(
     grantSiteAdmin({
       email: 'admin@example.com',
       confirmationEmail: 'admin@example.com',
-    }, config, async () => jsonResponse(200, {
-      users: [{ ...verifiedAdminCandidate, email_confirmed_at: null, confirmed_at: null }],
-    })),
-    /Confirm this account email/,
+    }, { apiUrl: config.apiUrl, apiToken: '' }),
+    /MCP_API_TOKEN/,
+  );
+  await assert.rejects(
+    grantSiteAdmin({
+      email: 'admin@example.com',
+      confirmationEmail: 'admin@example.com',
+    }, { ...config, apiUrl: 'https://attacker.example/path' }),
+    /Worker origin/,
   );
 });
 
-test('does not promote accounts without verified TOTP', async () => {
+test('surfaces Worker failures and rejects redirects', async () => {
+  const input = { email: 'admin@example.com', confirmationEmail: 'admin@example.com' };
   await assert.rejects(
-    grantSiteAdmin({
-      email: 'admin@example.com',
-      confirmationEmail: 'admin@example.com',
-    }, config, async () => jsonResponse(200, {
-      users: [{ ...verifiedAdminCandidate, factors: [] }],
-    })),
-    /enroll and verify an authenticator/,
-  );
-});
-
-test('requires a local service-role key and rejects non-Supabase hosts', async () => {
-  await assert.rejects(
-    grantSiteAdmin({
-      email: 'admin@example.com',
-      confirmationEmail: 'admin@example.com',
-    }, { supabaseUrl: config.supabaseUrl, serviceRoleKey: '' }),
-    /SUPABASE_SERVICE_ROLE_KEY/,
+    grantSiteAdmin(input, config, async () => jsonResponse(403, { error: 'Access denied.' })),
+    /Access denied/,
   );
   await assert.rejects(
-    grantSiteAdmin({
-      email: 'admin@example.com',
-      confirmationEmail: 'admin@example.com',
-    }, { ...config, supabaseUrl: 'https://attacker.example' }),
-    /HTTPS Supabase project URL/,
-  );
-});
-
-test('rejects redirects on privileged Supabase Auth requests', async () => {
-  await assert.rejects(
-    grantSiteAdmin({
-      email: 'admin@example.com',
-      confirmationEmail: 'admin@example.com',
-    }, config, async () => jsonResponse(307, {})),
+    grantSiteAdmin(input, config, async () => jsonResponse(307, {})),
     /redirects are not allowed/,
   );
 });

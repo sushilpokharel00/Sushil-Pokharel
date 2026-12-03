@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { sitePath } from './site-path.js';
-import { supabase } from './lib/supabase.js';
+import { apiRequest, uploadFile } from './lib/api.js';
+import { authClient } from './lib/auth-client.js';
 
 function setPageMetadata(title, description) {
   document.title = title;
@@ -15,67 +16,28 @@ export default function SupportPage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
 
-  async function addAttachmentUrls(rows) {
-    return Promise.all(rows.map(async (request) => {
-      if (!request.attachment_path) return { ...request, attachment_url: '' };
-      const { data, error } = await supabase.storage
-        .from('support-attachments')
-        .createSignedUrl(request.attachment_path, 3600);
-      if (error) throw error;
-      return { ...request, attachment_url: data.signedUrl };
-    }));
-  }
-
   useEffect(() => {
     setPageMetadata('Support | Sushil Pokharel', 'Contact the support team and follow replies to your requests.');
     let isMounted = true;
 
     async function loadSupport() {
-      if (!supabase) {
-        setState('unconfigured');
-        return;
-      }
-
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-      if (sessionError) throw sessionError;
-      if (!session) {
+      const { data: session } = await authClient.getSession();
+      if (!session?.user) {
         setState('signed-out');
         return;
       }
-
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError) throw userError;
-      if (!user) {
-        setState('signed-out');
-        return;
-      }
-
-      const [requestResult, settingsResult] = await Promise.all([
-        supabase
-          .from('support_requests')
-          .select('id, subject, message, admin_reply, created_at, replied_at, category, priority, status, attachment_path')
-          .order('created_at', { ascending: false })
-          .limit(50),
-        supabase
-          .from('site_settings')
-          .select('support_online')
-          .eq('id', 1)
-          .single(),
-      ]);
-      if (requestResult.error) throw requestResult.error;
-      if (settingsResult.error) throw settingsResult.error;
-      const requestsWithAttachments = await addAttachmentUrls(requestResult.data);
+      const result = await apiRequest('/api/support');
 
       if (isMounted) {
-        setRequests(requestsWithAttachments);
-        setSupportOnline(settingsResult.data.support_online);
+        setRequests(result.requests);
+        setSupportOnline(result.supportOnline);
         setState('ready');
       }
     }
 
     loadSupport().catch((error) => {
       if (isMounted) {
-        setState('error');
+        setState(error.status === 401 ? 'signed-out' : 'error');
         setNotice({ kind: 'error', text: error.message || 'Could not load support requests.' });
       }
     });
@@ -116,44 +78,41 @@ export default function SupportPage() {
     let uploadedAttachmentPath = null;
     let requestSaved = false;
     try {
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError) throw userError;
-      if (!user) {
+      const { data: session } = await authClient.getSession();
+      if (!session?.user) {
         setState('signed-out');
         return;
       }
 
       if (attachment?.size) {
         const extension = attachment.type === 'image/jpeg' ? 'jpg' : attachment.type.split('/')[1];
-        uploadedAttachmentPath = `${user.id}/${crypto.randomUUID()}.${extension}`;
-        const { error: uploadError } = await supabase.storage
-          .from('support-attachments')
-          .upload(uploadedAttachmentPath, attachment, { contentType: attachment.type, upsert: false });
-        if (uploadError) throw uploadError;
+        uploadedAttachmentPath = `${session.user.id}/${crypto.randomUUID()}.${extension}`;
+        await uploadFile('support-attachments', uploadedAttachmentPath, attachment);
       }
 
-      const { data: request, error } = await supabase.from('support_requests').insert({
-        user_id: user.id,
-        requester_email: user.email,
+      const { id } = await apiRequest('/api/support', { method: 'POST', body: {
         subject,
         message,
         category,
         priority,
         attachment_path: uploadedAttachmentPath,
-      }).select('id, subject, message, admin_reply, created_at, replied_at, category, priority, status, attachment_path').single();
-      if (error) throw error;
+      } });
       requestSaved = true;
-      const [requestWithAttachment] = await addAttachmentUrls([request]);
+      const result = await apiRequest('/api/support');
+      const requestWithAttachment = result.requests.find((item) => item.id === id);
+      if (!requestWithAttachment) throw new Error('Your request was saved but could not be reloaded.');
       setRequests((current) => [requestWithAttachment, ...current]);
       form.reset();
       setSelectedAttachment(null);
       setNotice({ kind: 'success', text: 'Your request has been sent. Replies will appear here.' });
     } catch (error) {
       if (uploadedAttachmentPath && !requestSaved) {
-        const { error: cleanupError } = await supabase.storage
-          .from('support-attachments')
-          .remove([uploadedAttachmentPath]);
-        if (cleanupError) {
+        try {
+          await apiRequest('/api/files/support-attachments', {
+            method: 'DELETE',
+            body: { path: uploadedAttachmentPath },
+          });
+        } catch (cleanupError) {
           console.error('Could not clean up a support attachment after a failed request.', cleanupError);
         }
       }
@@ -171,8 +130,6 @@ export default function SupportPage() {
   let content;
   if (state === 'loading') {
     content = null;
-  } else if (state === 'unconfigured') {
-    content = <p className="auth-description">Account support is unavailable because sign-in has not been configured.</p>;
   } else if (state === 'signed-out') {
     content = (
       <>

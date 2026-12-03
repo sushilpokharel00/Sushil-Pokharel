@@ -17,7 +17,8 @@ import StatusPage from './StatusPage.jsx';
 import brandImage from '../favicon.svg';
 import { isNativeApp, openExternalUrl } from './native-app.js';
 import { sitePath } from './site-path.js';
-import { supabase } from './lib/supabase.js';
+import { apiRequest } from './lib/api.js';
+import { authClient, isSuperAdmin } from './lib/auth-client.js';
 import { getAuthScreen, getDashboardPath, isPasswordRecoveryUrl } from './lib/auth-routing.js';
 import {
   COOKIE_PREFERENCES_KEY,
@@ -80,24 +81,16 @@ function ArrowIcon() {
 function Header({ currentPath }) {
   const pathname = currentPath || getPagePathname();
   const isNative = isNativeApp();
-  const [user, setUser] = useState(null);
+  const { data: session } = authClient.useSession();
+  const user = session?.user ?? null;
   const [theme, setTheme] = useState(() => getInitialTheme({
     storage: window.localStorage,
     mediaQuery: window.matchMedia('(prefers-color-scheme: dark)'),
   }));
 
-  useEffect(() => {
-    if (!supabase) return undefined;
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  const displayName = user?.user_metadata?.username
-    || user?.user_metadata?.full_name
+  const displayName = user?.username
+    || user?.displayUsername
+    || user?.name
     || user?.email?.split('@')[0]
     || 'Account';
 
@@ -118,7 +111,7 @@ function Header({ currentPath }) {
           {user ? (
             <a
               className="header-account-link"
-              href={sitePath(getDashboardPath(user.app_metadata?.role))}
+              href={sitePath(getDashboardPath(isSuperAdmin(user) ? 'super_admin' : 'user'))}
               aria-label={`Signed in as ${displayName}; open your dashboard`}
             >
               {displayName}
@@ -651,30 +644,10 @@ function MaintenancePage() {
   }, []);
 
   useEffect(() => {
-    if (!supabase) return undefined;
-
     let isMounted = true;
     async function loadSettings() {
-      const { data, error } = await supabase
-        .from('site_settings')
-        .select('site_status, is_maintenance, maintenance_title, maintenance_message, support_online')
-        .eq('id', 1)
-        .single();
+      const data = await apiRequest('/api/settings');
       if (!isMounted) return;
-      if (error) {
-        const legacyResult = await supabase
-          .from('site_settings')
-          .select('is_maintenance, maintenance_title, maintenance_message, support_online')
-          .eq('id', 1)
-          .single();
-        if (!isMounted) return;
-        if (legacyResult.error) {
-          setSettingsWarning('The latest website status is temporarily unavailable. Showing the default message.');
-          return;
-        }
-        setSiteSettings({ ...legacyResult.data, site_status: legacyResult.data.is_maintenance ? 'maintenance' : 'live' });
-        return;
-      }
       setSiteSettings(data);
     }
 
@@ -1176,28 +1149,16 @@ function DashboardGate({ isAdmin, children }) {
     }
 
     async function checkAccess() {
-      if (!supabase) {
-        if (active) setState('unconfigured');
-        return;
-      }
-
       if (active) setState('checking');
       try {
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        if (sessionError) throw sessionError;
-        if (!session) {
+        const { data } = await authClient.getSession();
+        const user = data?.user;
+        if (!data?.session || !user) {
           redirect(isAdmin ? '/admin/login' : '/account');
           return;
         }
 
-        const { data: { user }, error: userError } = await supabase.auth.getUser();
-        if (userError) throw userError;
-        if (!user) {
-          redirect(isAdmin ? '/admin/login' : '/account');
-          return;
-        }
-
-        const hasAdminRole = user.app_metadata?.role === 'super_admin';
+        const hasAdminRole = isSuperAdmin(user);
         if (isAdmin && !hasAdminRole) {
           redirect('/user');
           return;
@@ -1207,12 +1168,14 @@ function DashboardGate({ isAdmin, children }) {
           return;
         }
         if (isAdmin) {
-          const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-          if (assuranceError) throw assuranceError;
-          if (assurance.currentLevel !== 'aal2') {
+          if (!user.twoFactorEnabled) {
             redirect('/admin/login');
             return;
           }
+        }
+        if (user.forcePasswordReset) {
+          redirect('/reset-password');
+          return;
         }
 
         if (active) setState('ready');
@@ -1224,18 +1187,13 @@ function DashboardGate({ isAdmin, children }) {
       }
     }
 
-    const { data: { subscription } } = supabase?.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') {
-        redirect(isAdmin ? '/admin/login' : '/account');
-      } else if (event === 'TOKEN_REFRESHED') {
-        queueMicrotask(checkAccess);
-      }
-    }) ?? { data: { subscription: null } };
-
     checkAccess();
+    const intervalId = window.setInterval(checkAccess, 30_000);
+    window.addEventListener('focus', checkAccess);
     return () => {
       active = false;
-      subscription?.unsubscribe();
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', checkAccess);
     };
   }, [isAdmin]);
 
@@ -1316,7 +1274,6 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!supabase) return undefined;
     let active = true;
 
     function applySettings(settings) {
@@ -1328,21 +1285,7 @@ export default function App() {
     }
 
     async function loadSiteMode() {
-      const { data, error } = await supabase.from('site_settings')
-        .select('site_status, is_maintenance')
-        .eq('id', 1)
-        .maybeSingle();
-      if (error) {
-        const legacyResult = await supabase.from('site_settings')
-          .select('is_maintenance')
-          .eq('id', 1)
-          .maybeSingle();
-        if (legacyResult.error) throw legacyResult.error;
-        if (!legacyResult.data) throw new Error('The public site settings row is missing.');
-        applySettings(legacyResult.data);
-        return;
-      }
-      if (!data) throw new Error('The public site settings row is missing.');
+      const data = await apiRequest('/api/settings');
       applySettings(data);
     }
 
@@ -1351,34 +1294,19 @@ export default function App() {
       if (active) setSiteMode('live');
     });
 
-    const channel = supabase.channel('public-site-mode')
-      .on('postgres_changes', {
-        event: 'UPDATE',
-        schema: 'public',
-        table: 'site_settings',
-        filter: 'id=eq.1',
-      }, (payload) => applySettings(payload.new))
-      .subscribe((status, error) => {
-        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          console.error('Live website status updates are unavailable.', error);
-        }
-      });
+    const intervalId = window.setInterval(() => {
+      loadSiteMode().catch((error) => console.warn('Website status refresh failed.', error));
+    }, 60_000);
 
     return () => {
       active = false;
-      supabase.removeChannel(channel).catch((error) => {
-        console.error('Could not close the website status subscription.', error);
-      });
+      window.clearInterval(intervalId);
     };
   }, []);
 
   useEffect(() => {
-    if (!supabase || cookieConsent.preferences?.analytics !== true || pathname.startsWith('/admin')) return;
-    supabase.functions.invoke('record-page-view', {
-      body: { pagePath: pathname },
-    }).then(({ error }) => {
-      if (error) console.warn('Privacy-preserving page analytics are unavailable.', error);
-    }).catch((error) => {
+    if (cookieConsent.preferences?.analytics !== true || pathname.startsWith('/admin')) return;
+    apiRequest('/api/page-view', { method: 'POST', body: { pagePath: pathname } }).catch((error) => {
       console.warn('Privacy-preserving page analytics are unavailable.', error);
     });
   }, [cookieConsent.preferences?.analytics, pathname]);

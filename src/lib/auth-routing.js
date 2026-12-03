@@ -26,9 +26,8 @@ export function getAuthScreen(pathname) {
 }
 
 function hasRecoveryType(location) {
-  const hashParams = new URLSearchParams(location.hash.replace(/^#/, ''));
   const queryParams = new URLSearchParams(location.search);
-  return hashParams.get('type') === 'recovery' || queryParams.get('type') === 'recovery';
+  return queryParams.has('token') && !queryParams.has('error');
 }
 
 export function getAuthRedirectUrl(path, origin) {

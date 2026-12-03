@@ -35,10 +35,10 @@ server.registerTool(
 );
 
 server.registerTool(
-  'check_supabase_storage',
+  'check_d1_database',
   {
-    title: 'Check Supabase storage',
-    description: 'Check whether this local MCP server can read the website status row from Supabase. Reports missing local configuration or database migration without exposing keys.',
+    title: 'Check Cloudflare storage',
+    description: 'Check whether the Worker can access the D1 site settings schema and R2 bucket. Reports missing local configuration without exposing the MCP token.',
     inputSchema: {},
     annotations: {
       readOnlyHint: true,
@@ -58,7 +58,7 @@ server.registerTool(
   'get_site_settings',
   {
     title: 'Read website settings',
-    description: 'Read the public maintenance status, heading, and home-page message from Supabase. Never returns authentication credentials.',
+    description: 'Read the public maintenance status, heading, and home-page message from Cloudflare D1.',
     inputSchema: {},
     annotations: {
       readOnlyHint: true,
@@ -78,7 +78,7 @@ server.registerTool(
   'update_site_settings',
   {
     title: 'Update website settings',
-    description: 'Update the public maintenance status, heading, message, and support availability in Supabase using the service-role key configured only in this trusted local MCP process. This privileged operation bypasses website-user RLS checks.',
+    description: 'Update public site settings in Cloudflare D1 using the Worker API token configured only in this trusted local MCP process.',
     inputSchema: {
       isMaintenance: z.boolean().describe('Whether the home page should show the maintenance status.'),
       title: z.string().min(1).max(120).describe('Home-page heading (1-120 characters).'),
@@ -103,7 +103,7 @@ server.registerTool(
   'list_support_requests',
   {
     title: 'List support requests',
-    description: 'Read the 100 newest support requests from Supabase using the service-role key configured only in this trusted local MCP process.',
+    description: 'Read the 100 newest support requests using the Worker API token configured only in this trusted local MCP process.',
     inputSchema: {},
     annotations: {
       readOnlyHint: true,
@@ -123,7 +123,7 @@ server.registerTool(
   'reply_to_support_request',
   {
     title: 'Reply to support request',
-    description: 'Save an administrator reply to a support request. The requester can read it in their signed-in support inbox. Uses the local service-role key; do not include sensitive information in replies.',
+    description: 'Save an administrator reply to a support request. The requester can read it in their signed-in support inbox. Uses the local Worker API token; do not include sensitive information in replies.',
     inputSchema: {
       requestId: z.string().uuid().describe('ID of the support request to answer.'),
       reply: z.string().min(1).max(3000).describe('Reply to show to the requester (1-3000 characters).'),
@@ -146,9 +146,9 @@ server.registerTool(
   'grant_site_admin',
   {
     title: 'Grant Super Admin role',
-    description: 'Grant the Supabase app_metadata super_admin role to an email-confirmed account that already has verified TOTP MFA. Requires the local service-role key and exact email confirmation; sign out and back in after promotion.',
+    description: 'Grant the Super Admin role to an email-confirmed account with verified authenticator MFA. Requires the local Worker API token and exact email confirmation.',
     inputSchema: {
-      email: z.string().email().describe('Email address of the existing confirmed Supabase account with verified TOTP MFA.'),
+      email: z.string().email().describe('Email address of the existing confirmed account with verified TOTP MFA.'),
       confirmationEmail: z.string().email().describe('Repeat the target email exactly to confirm granting administrator access.'),
     },
     annotations: {

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { supabase } from './lib/supabase.js';
+import { apiRequest } from './lib/api.js';
 import { getServiceStatus } from './lib/status-health.js';
 import { sitePath } from './site-path.js';
 
@@ -48,84 +48,38 @@ export default function StatusPage({ Header, Footer }) {
       inFlight = true;
       setRefreshing(true);
 
-      if (!supabase) {
+      const startedAt = performance.now();
+      try {
+        const result = await apiRequest('/api/status');
+        const responseMs = Math.round(performance.now() - startedAt);
+        const validTraffic = Number.isSafeInteger(result.traffic?.trafficToday)
+          && Number.isSafeInteger(result.traffic?.trafficLast7Days);
+        if (active) {
+          setHealth({
+            settings: result.settings,
+            status: getServiceStatus(result.settings, null, responseMs),
+            responseMs,
+            traffic: validTraffic ? result.traffic : null,
+            trafficUnavailable: !validTraffic,
+            checkedAt: result.checkedAt,
+          });
+        }
+      } catch (error) {
+        console.warn('Live website status could not be checked.', error);
         if (active) {
           setHealth({
             settings: null,
-            status: 'degraded',
+            status: getServiceStatus(null, error, null),
             responseMs: null,
             traffic: null,
             trafficUnavailable: true,
             checkedAt: new Date().toISOString(),
           });
-          setRefreshing(false);
         }
+      } finally {
         inFlight = false;
-        return;
+        if (active) setRefreshing(false);
       }
-
-      const settingsRequest = (async () => {
-        const startedAt = performance.now();
-        const { data, error } = await supabase
-          .from('site_settings')
-          .select('is_maintenance, maintenance_title, maintenance_message, updated_at')
-          .eq('id', 1)
-          .single();
-        if (error) throw error;
-        return { data, responseMs: Math.round(performance.now() - startedAt) };
-      })();
-      const trafficRequest = supabase.functions.invoke('public-status', { body: {} });
-
-      const [settingsResult, trafficResult] = await Promise.allSettled([
-        settingsRequest,
-        trafficRequest,
-      ]);
-      const settingsError = settingsResult.status === 'rejected'
-        ? settingsResult.reason
-        : null;
-      const settingsData = settingsResult.status === 'fulfilled'
-        ? settingsResult.value.data
-        : null;
-      const responseMs = settingsResult.status === 'fulfilled'
-        ? settingsResult.value.responseMs
-        : null;
-
-      let traffic = null;
-      let trafficUnavailable = trafficResult.status === 'rejected';
-      if (trafficResult.status === 'fulfilled') {
-        const { data, error } = trafficResult.value;
-        if (error) {
-          trafficUnavailable = true;
-          console.warn('Consent-based public traffic metrics are unavailable.', error);
-        } else if (
-          Number.isSafeInteger(data?.trafficToday) &&
-          Number.isSafeInteger(data?.trafficLast7Days)
-        ) {
-          traffic = data;
-        } else {
-          trafficUnavailable = true;
-          console.warn('The public status endpoint returned invalid traffic metrics.');
-        }
-      } else {
-        console.warn('Consent-based public traffic metrics are unavailable.', trafficResult.reason);
-      }
-
-      if (settingsError) {
-        console.warn('Live website settings could not be checked.', settingsError);
-      }
-
-      if (active) {
-        setHealth({
-          settings: settingsData,
-          status: getServiceStatus(settingsData, settingsError, responseMs),
-          responseMs,
-          traffic,
-          trafficUnavailable,
-          checkedAt: new Date().toISOString(),
-        });
-        setRefreshing(false);
-      }
-      inFlight = false;
     }
 
     void refreshStatus();
