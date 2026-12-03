@@ -3,12 +3,16 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "worker:dev": "wrangler dev",
     "worker:deploy": "wrangler deploy",
     "worker:types": "wrangler types",
+    "migrate:vercel": "node scripts/migrate-cloudflare-to-vercel.mjs",
     "android:sync": "node scripts/generate-android-icons.mjs && npm run build -- --base=/ && node scripts/prepare-android.mjs && cap sync android",
     "preview": "vite preview",
     "mcp": "node mcp-server/index.js",
@@ -20,9 +24,11 @@
     "@capacitor/app": "8.1.2",
     "@capacitor/browser": "8.0.5",
     "@capacitor/core": "8.5.3",
+    "@vercel/blob": "2.9.0",
     "@modelcontextprotocol/sdk": "^1.32.1",
     "better-auth": "1.7.29",
     "hono": "4.13.23",
+    "pg": "8.23.1",
     "@vitejs/plugin-react": "^4.3.4",
     "dotenv": "^18.0.6",
     "react": "^18.3.1",
@@ -36,5 +42,10 @@
     "sharp": "0.35.5",
     "typescript": "5.9.3",
     "wrangler": "4.170.0"
+  },
+  "overrides": {
+    "@hono/node-server": "2.1.6",
+    "@vercel/oidc": "4.0.6",
+    "cross-spawn": "7.1.2"
   }
 }

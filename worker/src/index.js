@@ -14,6 +14,10 @@ const allowedPagePaths = new Set([
 ]);
 const fileBuckets = new Set(['avatars', 'user-post-images', 'support-attachments']);
 const imageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const databaseUnavailableCodes = new Set([
+  '08000', '08001', '08003', '08006', '53300', '57P03',
+  'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND',
+]);
 
 function jsonError(message, status = 400) {
   throw new HTTPException(status, { message });
@@ -189,6 +193,15 @@ app.use('*', cors({
   allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   maxAge: 86400,
 }));
+
+app.use('/api/*', async (context, next) => {
+  const isReadOnlyMethod = ['GET', 'HEAD', 'OPTIONS'].includes(context.req.method);
+  const isAuthRoute = context.req.path.startsWith('/api/auth/');
+  if (context.env.MIGRATION_FREEZE === 'true' && (!isReadOnlyMethod || isAuthRoute)) {
+    return context.json({ error: 'The service is temporarily read-only for a planned migration.' }, 503);
+  }
+  await next();
+});
 
 app.on(['GET', 'POST'], '/api/auth/*', (context) => authFor(context).handler(context.req.raw));
 app.all('/api/mcp/public', async (context) => handlePublicMcp(context.req.raw, context.env));
@@ -858,7 +871,7 @@ app.post('/api/admin', async (context) => {
     if (!target) jsonError('The selected account was not found.', 404);
     if (['demote', 'delete', 'ban'].includes(operation) && target.role === 'admin') {
       const count = await context.env.DB.prepare(
-        "SELECT COUNT(*) AS count FROM \"user\" WHERE role = 'admin' AND (banned = 0 OR banned IS NULL OR banExpires <= ?)",
+        "SELECT COUNT(*) AS count FROM \"user\" WHERE role = 'admin' AND (banned = FALSE OR banned IS NULL OR banExpires <= ?)",
       ).bind(now()).first();
       if (count.count <= 1) jsonError('At least one available Super Admin must remain.', 409);
     }
@@ -1047,7 +1060,7 @@ app.post('/api/mcp/users/grant-admin', async (context) => {
 app.post('/api/account/password-reset-complete', async (context) => {
   const current = await requireUser(context, { allowPasswordReset: true });
   await context.env.DB.prepare(
-    'UPDATE "user" SET forcePasswordReset = 0, updatedAt = ? WHERE id = ?',
+    'UPDATE "user" SET forcePasswordReset = FALSE, updatedAt = ? WHERE id = ?',
   ).bind(now(), current.user.id).run();
   return context.json({ ok: true });
 });
@@ -1077,6 +1090,10 @@ app.notFound((context) => context.json({ error: 'Route not found.' }, 404));
 app.onError((error, context) => {
   if (error instanceof HTTPException) {
     return context.json({ error: error.message }, error.status);
+  }
+  if (databaseUnavailableCodes.has(error?.code) || databaseUnavailableCodes.has(error?.cause?.code)) {
+    console.error('Database temporarily unavailable.', error);
+    return context.json({ error: 'The database is temporarily unavailable. Please try again shortly.' }, 503);
   }
   console.error('Worker request failed.', error);
   return context.json({ error: 'The request could not be completed. Please try again later.' }, 500);

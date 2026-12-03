@@ -36,6 +36,16 @@ export function fileUrl(bucket, path) {
 }
 
 export async function uploadFile(bucket, path, file) {
+  if (import.meta.env.VITE_DIRECT_BLOB_UPLOAD === 'true') {
+    const { upload } = await import('@vercel/blob/client');
+    await upload(`${bucket}/${path}`, file, {
+      access: 'private',
+      contentType: file.type,
+      handleUploadUrl: new URL('/api/files/upload', `${apiBaseUrl}/`).toString(),
+    });
+    return { path };
+  }
+
   const form = new FormData();
   form.set('path', path);
   form.set('file', file);

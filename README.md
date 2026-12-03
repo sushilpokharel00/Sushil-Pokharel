@@ -102,19 +102,115 @@ the `api` custom domain and the main site's `/api/*` route. The main-site route
 keeps browser requests working when a network cannot resolve the API subdomain.
 Deploy the Worker after changing either route.
 
+## Vercel and Neon migration
+
+The checked-in Vercel adapter is a migration target; it does not switch
+production traffic by itself. Production remains on Cloudflare until the Neon
+database, private Blob store, domain, and data migration have all been
+provisioned and verified.
+
+### Provision the Vercel project and services
+
+1. Import this GitHub repository into Vercel. Keep the project root at the
+   repository root. The checked-in `vercel.json` builds the Vite app to `dist/`,
+   serves the SPA routes, and routes `/api/*` through one catch-all Vercel
+   function backed by the existing Hono router.
+2. In the Vercel project, open **Storage** and create a PostgreSQL database from
+   the Marketplace (Neon). Vercel Postgres is not available for new projects.
+   Connect the database to the project's Production environment and use the
+   provider's pooled connection URL as `POSTGRES_URL` (not a public/client-side
+   variable). Connect separate Preview/Development databases rather than
+   sharing production data.
+3. Open the connected Neon project's SQL editor and run
+   [`vercel/schema.sql`](./vercel/schema.sql) once. It creates the Better Auth
+   tables and application tables, including the initial site-settings row.
+4. In Vercel **Storage**, create a **private** Blob store and connect it to the
+   Vercel project. When creating the store, enable the option to add a
+   read/write token environment variable; short-lived client upload tokens
+   require it. The server uses the store's OIDC connection for normal Blob
+   operations. Keep the read/write token server-only.
+5. Add the custom domain to the Vercel project and use the DNS records shown in
+   Vercel. Do not remove the existing Cloudflare deployment until the final
+   cutover is approved.
+
+### Environment variables
+
+Set these in Vercel **Settings → Environment Variables**. Keep the Vite
+variables public-only; never prefix secrets with `VITE_`.
+
+| Variable | Where | Purpose |
+| --- | --- | --- |
+| `POSTGRES_URL` | Server only | Neon pooled PostgreSQL connection string |
+| `BETTER_AUTH_SECRET` | Server only | Reuse the current Worker secret to preserve Better Auth token compatibility |
+| `RESEND_API_KEY` | Server only | Resend transactional email |
+| `NEWSLETTER_FROM_EMAIL` | Server only | Verified sender, e.g. `Sushil Pokharel <newsletter@your-domain>` |
+| `NEWSLETTER_TOKEN_SECRET` | Server only | Reuse the current Worker secret so existing newsletter tokens remain verifiable |
+| `ANALYTICS_HASH_SECRET` | Server only | Reuse the current Worker secret to keep visitor hashes consistent |
+| `MCP_API_TOKEN` | Server only | Reuse the Worker token only if the protected MCP/admin integration is used |
+| `SITE_ORIGIN` | Server only | Exact canonical HTTPS origin, with no trailing slash |
+| `ALLOWED_ORIGINS` | Server only | Comma-separated trusted browser origins |
+| `VITE_API_BASE_URL` | Browser build | The site origin, e.g. `https://your-domain`; do not append `/api` |
+| `VITE_AUTH_REDIRECT_URL` | Browser build | The exact canonical HTTPS site origin |
+| `VITE_DIRECT_BLOB_UPLOAD` | Browser build | Set to `true` to upload directly to Blob, avoiding Vercel function body-size limits |
+| `BLOB_STORE_ID` / `VERCEL_OIDC_TOKEN` | Server only | Added by connecting the Blob store; Vercel manages the OIDC token |
+| `BLOB_READ_WRITE_TOKEN` | Server only | Used to issue short-lived, user/path-scoped upload tokens and run local migration; never expose to the browser |
+
+[`vercel.env.example`](./vercel.env.example) lists the expected names without
+real credentials. For local Vercel development, link the project and run
+`vercel env pull .env.local`; keep the resulting file out of Git. Use separate
+Preview/Development database and Blob resources and set their own site origins.
+Never use production credentials or real user records for routine preview
+testing.
+
+### Data and upload migration
+
+Before production migration, provision the schema and isolated Neon/Blob
+resources for Vercel Preview. Use synthetic test accounts to verify
+registration, verification email, password reset, MFA, authorization, uploads,
+and private file access. Do not copy production records to Preview.
+
+After Preview passes, make sure the production Neon database is empty apart
+from the one default `site_settings` row. Authenticate Wrangler to the current
+Cloudflare account, and put the current site in maintenance mode. Change
+`MIGRATION_FREEZE` in `wrangler.toml` to `true` and deploy the Worker. This
+blocks account changes, sign-in, and API writes while the paginated export
+runs. Then set local `.env.local` values to the **production** `POSTGRES_URL`
+and Blob token and run `npm run migrate:vercel`. It reads D1 records through
+Wrangler, copies referenced R2 uploads to the private Blob store, and imports
+the Better Auth and application tables into Neon. Password hashes, accounts,
+MFA records, and verification records are preserved. Existing sessions are
+deliberately not imported, so every user must sign in again after cutover. The
+command refuses to overwrite a populated target and prints table/file counts
+only; downloaded upload files are kept in a temporary directory and removed
+when it finishes.
+
+If the migration fails, leave the old site frozen, check the error, and
+correct the missing resource/configuration before retrying. A failed database
+import rolls back; already uploaded Blob objects can be safely overwritten by
+a retry. Do not enable traffic on a partially migrated target.
+After a successful migration, make the production domain point to Vercel and
+keep the old Worker frozen while checking the live deployment, including
+sign-in with an existing verified account, MFA, support requests, uploads, and
+account deletion. Only mark the site live after the smoke tests pass. If
+aborting before cutover, change `MIGRATION_FREEZE` back to `false` and redeploy
+the Worker. Do not roll back to Cloudflare after accepting new writes unless
+those writes are also synchronized back.
+
+The migration command requires Cloudflare access and an empty Neon destination;
+it has not been run against production. The production Vercel project,
+database, Blob store, secrets, and domain must be configured by an account
+owner. Email confirmation also depends on the Resend sender domain being
+verified and its exact DNS records being published; hosting migration alone
+does not repair the current Resend delivery failure.
+
 ### Existing account and data cutover
 
-`schema.sql` creates the D1 schema; it does not copy data from the old
-database. Back up and export the old application data before cutover, then
-import records into the corresponding D1 tables with their relationships
-preserved. Existing authentication passwords, sessions, and MFA secrets are
-not compatible with Better Auth and must not be copied. Imported users must
-have `forcePasswordReset = 1`; send password-reset links after their user rows
-are imported. Users must re-enroll authenticator MFA. Confirmed admin accounts
-must enable MFA before being granted the `admin` role. Historical PostgreSQL
-migration files in `legacy-postgres/migrations/` are retained as a reference
-for the former schema; they are not used by the Worker or the D1 migration
-commands above.
+`schema.sql` creates the Cloudflare D1 schema and does not migrate existing
+records. The Vercel migration procedure above is specifically for the current
+D1 database and preserves Better Auth password hashes, accounts, and MFA
+records while intentionally invalidating sessions. Historical PostgreSQL
+migration files in `legacy-postgres/migrations/` describe a former schema and
+are not used by either the current Worker or the Vercel migration.
 
 ## Production builds and deployment
 

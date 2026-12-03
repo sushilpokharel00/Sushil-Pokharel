@@ -15,7 +15,7 @@ export function createAuth(env, requestUrl) {
     appName: 'Sushil Pokharel',
     baseURL: origin,
     secret: env.BETTER_AUTH_SECRET,
-    database: env.DB,
+    database: env.DB.pool ?? env.DB,
     trustedOrigins: getAllowedOrigins(env),
     emailAndPassword: {
       enabled: true,
@@ -31,7 +31,7 @@ export function createAuth(env, requestUrl) {
       },
       onPasswordReset: async ({ user }) => {
         await env.DB.prepare(
-          'UPDATE "user" SET forcePasswordReset = 0, updatedAt = ? WHERE id = ?',
+          'UPDATE "user" SET forcePasswordReset = FALSE, updatedAt = ? WHERE id = ?',
         ).bind(new Date().toISOString(), user.id).run();
       },
     },
