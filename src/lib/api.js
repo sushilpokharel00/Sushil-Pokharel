@@ -2,7 +2,7 @@ export const apiBaseUrl = (
   import.meta.env.VITE_API_BASE_URL?.trim()
   || (import.meta.env.DEV
     ? 'http://localhost:8787'
-    : 'https://api.sushilpokharel00.com.np')
+    : 'https://sushilpokharel00.com.np')
 ).replace(/\/+$/, '');
 
 export async function apiRequest(path, { method = 'GET', body, headers, ...options } = {}) {

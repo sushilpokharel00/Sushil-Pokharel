@@ -2,7 +2,7 @@
   "mcpServers": {
     "website": {
       "type": "http",
-      "url": "https://api.sushilpokharel00.com.np/api/mcp/public"
+      "url": "https://sushilpokharel00.com.np/api/mcp/public"
     },
     "github-pages-diagnostics": {
       "type": "stdio",

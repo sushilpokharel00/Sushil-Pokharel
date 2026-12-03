@@ -97,10 +97,10 @@ npm run worker:deploy
 ```
 
 `NEWSLETTER_FROM_EMAIL`, `SITE_ORIGIN`, and allowed local origins are regular
-Worker configuration in `wrangler.toml`. Configure the `api` custom domain in
-Cloudflare DNS if it is not already active. The GitHub Pages build uses
-`VITE_API_BASE_URL` and `VITE_AUTH_REDIRECT_URL`; update the Pages workflow
-secret if deploying the API at a different Worker origin.
+Worker configuration in `wrangler.toml`. The Worker serves the API through both
+the `api` custom domain and the main site's `/api/*` route. The main-site route
+keeps browser requests working when a network cannot resolve the API subdomain.
+Deploy the Worker after changing either route.
 
 ### Existing account and data cutover
 
@@ -126,10 +126,9 @@ npm run preview
 ```
 
 The GitHub Actions workflow deploys the static site to GitHub Pages and builds
-the Android APK on pushes to `main`. Configure
-`VITE_API_BASE_URL=https://api.sushilpokharel00.com.np` as a repository
-variable or secret if the default in the workflow needs to change. Deploy the
-Worker separately with `npm run worker:deploy`.
+the Android APK on pushes to `main`. The Pages build points browser API requests
+to the main site origin; deploy the Worker separately with
+`npm run worker:deploy` so its `/api/*` route is active.
 
 The generated site is written to `dist/`. The Pages workflow publishes its
 generated app shell, assets, fallback `404.html`, and Android download. The
@@ -171,7 +170,7 @@ Local tools include:
 - `grant_site_admin` — promote an existing verified MFA account
 
 The public MCP endpoint is
-`https://api.sushilpokharel00.com.np/api/mcp/public`; it exposes public
+`https://sushilpokharel00.com.np/api/mcp/public`; it exposes public
 website information only.
 
 ## Android

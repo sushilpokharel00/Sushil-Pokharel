@@ -8,6 +8,10 @@ workers_dev = true
 pattern = "api.sushilpokharel00.com.np"
 custom_domain = true
 
+[[routes]]
+pattern = "sushilpokharel00.com.np/api/*"
+zone_name = "sushilpokharel00.com.np"
+
 [vars]
 SITE_ORIGIN = "https://sushilpokharel00.com.np"
 ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
