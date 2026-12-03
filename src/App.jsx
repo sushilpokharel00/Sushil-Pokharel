@@ -1203,7 +1203,7 @@ function DashboardGate({ isAdmin, children }) {
       <main id="main-content" className="auth-page" tabIndex="-1">
         <section className="auth-card" role={state === 'error' ? 'alert' : 'status'}>
           <h1>{state === 'error' ? 'Could not verify access' : 'Sign-in is unavailable'}</h1>
-          <p>{state === 'error' ? errorMessage : 'Configure Supabase authentication before opening this dashboard.'}</p>
+          <p>{state === 'error' ? errorMessage : 'Configure the Cloudflare Worker API and Better Auth before opening this dashboard.'}</p>
           <a href={sitePath(isAdmin ? '/admin/login' : '/account')}>Go to sign in</a>
         </section>
       </main>

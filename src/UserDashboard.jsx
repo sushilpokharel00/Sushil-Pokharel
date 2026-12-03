@@ -589,7 +589,7 @@ export default function UserDashboard() {
 
             <section className="dashboard-panel" id="security" aria-labelledby="activity-title">
               <h2 id="activity-title">Account activity and security</h2>
-              <p className="auth-description">Last successful sign-in: {showDate(user.last_sign_in_at)}. This list records profile and post changes; historical authentication events are managed by Supabase and are not exposed in this dashboard.</p>
+              <p className="auth-description">Last successful sign-in: {showDate(user.last_sign_in_at)}. This list records profile and post changes; historical sign-in events are not shown in this dashboard.</p>
               <p className="auth-description">Authenticator MFA: {hasVerifiedAuthenticator ? 'enabled' : 'not enabled'} · <a href={sitePath('/account/security')}>Manage password and account security</a>.</p>
               {activity.length ? (
                 <ul className="dashboard-list activity-list">

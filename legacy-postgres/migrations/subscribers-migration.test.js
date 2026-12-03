@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-const supabaseDir = new URL('../', import.meta.url);
-const migration = await readFile(new URL('migrations/20261101160253_use_subscribers_table.sql', supabaseDir), 'utf8');
+const legacyPostgresDir = new URL('../', import.meta.url);
+const migration = await readFile(new URL('migrations/20261101160253_use_subscribers_table.sql', legacyPostgresDir), 'utf8');
 
 test('historical newsletter migration preserves data and keeps the table private', () => {
   assert.match(migration, /alter table public\.newsletter_subscribers rename to subscribers/i);

@@ -65,7 +65,7 @@ export function PrivacyPage({ Header, Footer }) {
       eyebrow="YOUR INFORMATION"
       title="Privacy Policy"
       description="Learn what information this website handles, why it is used, and the choices available to you."
-      updated="November 1, 2026"
+      updated="December 3, 2026"
       path="/privacy"
     >
       <p>
@@ -78,10 +78,10 @@ export function PrivacyPage({ Header, Footer }) {
         <ul>
           <li>
             <strong>Account information:</strong> your email address and, if you
-            choose to provide it, your name. Supabase Auth handles account
-            registration, sign-in, password recovery, and authentication
-            factors. I do not receive or store your account password in
-            readable form.
+            choose to provide it, your name. Better Auth, running through the
+            Cloudflare Worker, handles account registration, sign-in, password
+            recovery, and authentication factors. I do not receive or store your
+            account password in readable form.
           </li>
           <li>
             <strong>Support requests:</strong> the subject and message you
@@ -108,8 +108,9 @@ export function PrivacyPage({ Header, Footer }) {
       </PolicySection>
       <PolicySection title="Information handled by the website">
         <p>
-          Your browser stores the Supabase authentication session so account
-          features can work between visits. The site may also receive
+          Your browser stores a Better Auth session cookie so account features
+          can work between visits. Account and session records are stored in
+          Cloudflare D1 through the Worker API. The site may also receive
           operational information such as the page requested, browser
           information, and network information through the hosting, security,
           and service providers needed to deliver the site.
@@ -150,11 +151,12 @@ export function PrivacyPage({ Header, Footer }) {
       </PolicySection>
       <PolicySection title="Service providers and international processing">
         <p>
-          Supabase provides authentication, database, and storage services.
-          Resend delivers newsletter emails. Google provides advertising
-          services. Website hosting and delivery providers may process
-          technical request data. These providers handle information under
-          their own privacy notices and terms.
+          Cloudflare provides the Worker, D1 database, and R2 file-storage
+          infrastructure used by the website. Better Auth runs in the Worker
+          to provide account authentication. Resend delivers newsletter emails.
+          Google provides advertising services. Website hosting and delivery
+          providers may process technical request data. These providers handle
+          information under their own privacy notices and terms.
         </p>
       </PolicySection>
       <PolicySection title="Retention and account deletion">
@@ -238,8 +240,8 @@ export function ExtensionPrivacyPage({ Header, Footer }) {
         </ol>
       </nav>
       <div className="policy-effective">
-        <span><strong>Effective date:</strong> December 2, 2026</span>
-        <span><strong>Last updated:</strong> December 2, 2026</span>
+        <span><strong>Effective date:</strong> December 3, 2026</span>
+        <span><strong>Last updated:</strong> December 3, 2026</span>
       </div>
       <PolicySection id="introduction" title="1. Introduction">
         <p>This Privacy Policy describes the privacy practices applicable to PokharelSuite Pro, developed by Sushil Pokharel and published through the official website <a href="https://sushilpokharel00.com.np">sushilpokharel00.com.np</a>. It is intended to provide a clear account of local and server-side processing for the extension and its account-related features.</p>
@@ -249,7 +251,7 @@ export function ExtensionPrivacyPage({ Header, Footer }) {
       </PolicySection>
       <PolicySection id="collect" title="3. Information We Collect">
         <ul>
-          <li><strong>Account information when supplied:</strong> Supabase-based account features in this repository use an email address and optional account profile fields such as name, username, phone number, address, emergency contact, and avatar. Developer verification is required to confirm whether these fields are used by PokharelSuite Pro itself.</li>
+          <li><strong>Account information when supplied:</strong> website account features use an email address and optional account profile fields such as name, username, phone number, address, emergency contact, and avatar. Account authentication is provided by Better Auth running in a Cloudflare Worker; related application records are stored in Cloudflare D1. Developer verification is required to confirm whether these fields are used by PokharelSuite Pro itself.</li>
           <li><strong>Support information:</strong> support requests may include a subject, message, account identifier, email address, and optional attachment.</li>
           <li><strong>Technical and usage information:</strong> the website may process requested pages and network/hosting information needed to deliver and secure services. Consent-based daily page analytics are described below.</li>
         </ul>
@@ -257,7 +259,7 @@ export function ExtensionPrivacyPage({ Header, Footer }) {
       <PolicySection id="do-not-collect" title="4. Information We Do Not Collect">
         <ul>
           <li>This page does not claim that the extension collects information unless the packaged extension implementation and declared permissions confirm it.</li>
-          <li>Account passwords are handled through Supabase Auth and are not represented here as readable data stored by the website or developer.</li>
+          <li>Account passwords are handled by Better Auth and are not represented here as readable data stored by the website or developer.</li>
           <li><strong>Developer verification required:</strong> whether the extension collects or stores media files, URLs, QR inputs, browsing history, ad-filter settings, keystrokes, or personal communications.</li>
         </ul>
       </PolicySection>
@@ -278,20 +280,20 @@ export function ExtensionPrivacyPage({ Header, Footer }) {
         <p>Additional utilities are subject to the same principle: no tool may collect or transmit data beyond what is disclosed in its implementation. <strong>Developer verification required:</strong> list every additional tool and its specific inputs, outputs, permissions, storage behavior, network requests, and third-party dependencies.</p>
       </PolicySection>
       <PolicySection id="account" title="10. Account Information and Management">
-        <p>If the extension account section is connected to the website account system, Supabase Auth may manage registration, sign-in, password recovery, session tokens, and account settings. Optional profile data and support messages may be stored in Supabase when submitted. Account actions include profile updates, support requests, session sign-out, and account deletion where implemented.</p>
+        <p>If the extension account section is connected to the website account system, Better Auth running in the Cloudflare Worker may manage registration, sign-in, password recovery, session tokens, and account settings. Optional profile data and support messages may be stored in Cloudflare D1 when submitted. Account actions include profile updates, support requests, session sign-out, and account deletion where implemented.</p>
       </PolicySection>
       <PolicySection id="permissions" title="11. Browser Permissions and Their Purpose">
         <p><strong>Developer verification required:</strong> the Chrome extension package and <code>manifest.json</code> are unavailable in this repository. The final store policy and store listing must list every requested permission and host permission and explain its single, feature-related purpose. Examples must not be inferred or invented.</p>
         <p>Any permission should be enabled or requested only when needed. Broad, unrelated, or unused permissions should be removed before publication.</p>
       </PolicySection>
       <PolicySection id="cookies" title="12. Cookies and Similar Technologies">
-        <p>The official website uses local storage for theme and cookie choices and may maintain a Supabase authentication session. Advertising technologies are loaded only after opt-in. <strong>Developer verification required:</strong> identify any cookies or browser storage used directly by PokharelSuite Pro and distinguish extension storage from website cookies.</p>
+        <p>The official website uses local storage for theme and cookie choices and a Better Auth session cookie managed through its Cloudflare Worker. Advertising technologies are loaded only after opt-in. <strong>Developer verification required:</strong> identify any cookies or browser storage used directly by PokharelSuite Pro and distinguish extension storage from website cookies.</p>
       </PolicySection>
       <PolicySection id="analytics" title="13. Analytics and Usage Information">
         <p>Optional website analytics record consent-based daily page visits using a keyed hash derived from the request IP address; the raw address is not presented as stored in the analytics table. They provide aggregate traffic information rather than live-session tracking. PokharelSuite Pro must separately disclose any extension telemetry or usage events; none is verified in this repository.</p>
       </PolicySection>
       <PolicySection id="third-party" title="14. Third-Party Services and External APIs">
-        <p>Verified website providers include Supabase for authentication, database and storage features, Resend for newsletter delivery, Google AdSense for optional advertising, and GitHub Pages for website hosting. <strong>Developer verification required:</strong> disclose every media, conversion, ad-filter, QR, account, analytics, update, crash-reporting, or other external service used by the extension, including provider names and relevant processing.</p>
+        <p>Verified website providers include Cloudflare for Worker, D1 database, and R2 storage infrastructure; Better Auth for account authentication; Resend for newsletter delivery; Google AdSense for optional advertising; and GitHub Pages for website hosting. <strong>Developer verification required:</strong> disclose every media, conversion, ad-filter, QR, account, analytics, update, crash-reporting, or other external service used by the extension, including provider names and relevant processing.</p>
       </PolicySection>
       <PolicySection id="sharing" title="15. Data Sharing and Disclosure">
         <p>Website information is not sold. It may be processed by providers required to operate authentication, hosting, storage, email, support, or consent-based advertising. Extension data sharing is <strong>developer verification required</strong>. Information may be disclosed if legally required, to protect users or the service, or in connection with a lawful transfer, but no claim beyond actual implementation is made here.</p>
@@ -300,7 +302,7 @@ export function ExtensionPrivacyPage({ Header, Footer }) {
         <p>Website account, support, and profile information is retained while needed for the relevant feature, legal obligations, and service protection. Backups may remain temporarily. <strong>Developer verification required:</strong> identify extension storage type and location, account synchronization, downloaded or converted file retention, cache retention, backup behavior, and deletion timelines.</p>
       </PolicySection>
       <PolicySection id="security" title="17. Data Security">
-        <p>Reasonable technical and administrative safeguards are used for Supabase-backed website services, including access controls and secure HTTPS delivery where configured. No system or transmission can be guaranteed completely secure. Extension storage and third-party processing must be documented with their own verified safeguards.</p>
+        <p>Reasonable technical and administrative safeguards are used for Cloudflare-hosted website services, including Worker-enforced access controls and secure HTTPS delivery where configured. No system or transmission can be guaranteed completely secure. Extension storage and third-party processing must be documented with their own verified safeguards.</p>
       </PolicySection>
       <PolicySection id="rights" title="18. User Rights and Privacy Choices">
         <p>Users can manage website account details, sign out, request account deletion where available, change cookie choices in Cookie settings, and use browser controls to clear stored data. Depending on location, users may request access, correction, deletion, restriction, or information about processing. Extension permissions and feature settings should be independently configurable where Chrome permits.</p>
@@ -358,7 +360,7 @@ export function DisclaimerPage({ Header, Footer }) {
       <PolicySection title="Third-party services and links">
         <p>
           The website may link to or rely on services operated by others,
-          including Google and Supabase. Those services have their own
+          including Google, Cloudflare, and Resend. Those services have their own
           availability, content, terms, and privacy practices. I do not control
           third-party services and am not responsible for changes to them.
         </p>

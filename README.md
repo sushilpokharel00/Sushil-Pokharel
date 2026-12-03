@@ -111,9 +111,10 @@ preserved. Existing authentication passwords, sessions, and MFA secrets are
 not compatible with Better Auth and must not be copied. Imported users must
 have `forcePasswordReset = 1`; send password-reset links after their user rows
 are imported. Users must re-enroll authenticator MFA. Confirmed admin accounts
-must enable MFA before being granted the `admin` role. Historical SQL files in
-`supabase/migrations/` are retained only as a reference for the former schema;
-they are not used by the Worker or the migration commands above.
+must enable MFA before being granted the `admin` role. Historical PostgreSQL
+migration files in `legacy-postgres/migrations/` are retained as a reference
+for the former schema; they are not used by the Worker or the D1 migration
+commands above.
 
 ## Production builds and deployment
 
