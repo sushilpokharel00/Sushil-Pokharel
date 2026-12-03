@@ -84,11 +84,12 @@ npx wrangler d1 execute sushil-pokharel --file=./schema.sql --remote
 ```
 
 Set Worker secrets interactively. Use distinct random values of at least 32
-characters for the Better Auth, newsletter-token, analytics-hash, and MCP
-secrets. Keep the local MCP token identical to the Worker secret:
+characters for the Better Auth, admin-recovery, newsletter-token, analytics-hash,
+and MCP secrets. Keep the local MCP token identical to the Worker secret:
 
 ```powershell
 npx wrangler secret put BETTER_AUTH_SECRET
+npx wrangler secret put ADMIN_SECRET_KEY
 npx wrangler secret put RESEND_API_KEY
 npx wrangler secret put NEWSLETTER_TOKEN_SECRET
 npx wrangler secret put ANALYTICS_HASH_SECRET
@@ -142,6 +143,7 @@ variables public-only; never prefix secrets with `VITE_`.
 | --- | --- | --- |
 | `POSTGRES_URL` | Server only | Neon pooled PostgreSQL connection string |
 | `BETTER_AUTH_SECRET` | Server only | Reuse the current Worker secret to preserve Better Auth token compatibility |
+| `ADMIN_SECRET_KEY` | Server only | New random secret of at least 32 characters used to HMAC admin recovery codes |
 | `RESEND_API_KEY` | Server only | Resend transactional email |
 | `NEWSLETTER_FROM_EMAIL` | Server only | Verified sender, e.g. `Sushil Pokharel <newsletter@your-domain>` |
 | `NEWSLETTER_TOKEN_SECRET` | Server only | Reuse the current Worker secret so existing newsletter tokens remain verifiable |
@@ -152,6 +154,9 @@ variables public-only; never prefix secrets with `VITE_`.
 | `VITE_API_BASE_URL` | Browser build | The site origin, e.g. `https://your-domain`; do not append `/api` |
 | `VITE_AUTH_REDIRECT_URL` | Browser build | The exact canonical HTTPS site origin |
 | `VITE_DIRECT_BLOB_UPLOAD` | Browser build | Set to `true` to upload directly to Blob, avoiding Vercel function body-size limits |
+| `VITE_ADMIN_CONTACT_NAME` | Browser build | Public contact name shown on account recovery |
+| `VITE_ADMIN_CONTACT_PHONE` | Browser build | Public phone/WhatsApp number shown on account recovery |
+| `VITE_ADMIN_CONTACT_EMAIL` | Browser build | Public administrator email shown on account recovery |
 | `BLOB_STORE_ID` / `VERCEL_OIDC_TOKEN` | Server only | Added by connecting the Blob store; Vercel manages the OIDC token |
 | `BLOB_READ_WRITE_TOKEN` | Server only | Used to issue short-lived, user/path-scoped upload tokens and run local migration; never expose to the browser |
 
@@ -166,8 +171,9 @@ testing.
 
 Before production migration, provision the schema and isolated Neon/Blob
 resources for Vercel Preview. Use synthetic test accounts to verify
-registration, verification email, password reset, MFA, authorization, uploads,
-and private file access. Do not copy production records to Preview.
+registration, verification email, admin-assisted recovery, MFA,
+authorization, uploads, and private file access. Do not copy production records
+to Preview.
 
 After Preview passes, make sure the production Neon database is empty apart
 from the one default `site_settings` row. Authenticate Wrangler to the current
@@ -190,8 +196,9 @@ import rolls back; already uploaded Blob objects can be safely overwritten by
 a retry. Do not enable traffic on a partially migrated target.
 After a successful migration, make the production domain point to Vercel and
 keep the old Worker frozen while checking the live deployment, including
-sign-in with an existing verified account, MFA, support requests, uploads, and
-account deletion. Only mark the site live after the smoke tests pass. If
+sign-in with an existing verified account, MFA, admin-assisted account
+recovery, support requests, uploads, and account deletion. Only mark the site
+live after the smoke tests pass. If
 aborting before cutover, change `MIGRATION_FREEZE` back to `false` and redeploy
 the Worker. Do not roll back to Cloudflare after accepting new writes unless
 those writes are also synchronized back.
@@ -233,9 +240,27 @@ custom site domain is configured using `CNAME`, DNS, and GitHub Pages settings.
 ## Accounts and administration
 
 Users can register with a username and email, verify their email, sign in,
-request a password-reset link, and manage authenticator MFA. Admin routes and
-privileged Worker endpoints require a Better Auth `admin` role and enabled
-two-factor authentication. There is no hard-coded administrator password.
+and manage authenticator MFA. Signup does not auto-verify email. Password-reset
+links are disabled; account recovery uses a one-time code generated in the MFA-
+protected admin dashboard. The admin must independently confirm account
+ownership through a trusted channel before issuing a code. Codes are HMAC-
+protected in the database, expire after 10 minutes, allow at most five attempts,
+are single-use, revoke existing sessions, and are audited. Code generation
+requires an authenticator sign-in within the last 15 minutes and after MFA
+enrollment. A successful reset
+marks the email verified only because the administrator explicitly attested to
+ownership. Admin routes and privileged Worker endpoints require a Better Auth
+`admin` role and enabled two-factor authentication.
+
+Set `ADMIN_SECRET_KEY` to a new random value of at least 32 characters in
+Cloudflare Worker secrets or Vercel server environment variables. Set
+`VITE_ADMIN_CONTACT_NAME`, `VITE_ADMIN_CONTACT_PHONE`, and
+`VITE_ADMIN_CONTACT_EMAIL` as public build variables. For GitHub Pages, add
+these as repository Actions variables (`ADMIN_CONTACT_NAME`,
+`ADMIN_CONTACT_PHONE`, and `ADMIN_CONTACT_EMAIL`); they are embedded in the
+public site bundle and must not contain secrets. Reapply
+[`schema.sql`](./schema.sql) to D1, or run [`vercel/schema.sql`](./vercel/schema.sql)
+on Neon, before deploying the recovery endpoints.
 
 To grant administrator access, first create and verify an account, then enroll
 and verify TOTP MFA. Configure `MCP_API_URL` and `MCP_API_TOKEN` in `.env` and

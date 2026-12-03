@@ -241,5 +241,17 @@ CREATE TABLE IF NOT EXISTS admin_audit_log (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
+CREATE TABLE IF NOT EXISTS admin_password_reset_otps (
+  user_id TEXT PRIMARY KEY NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  otp_hash TEXT NOT NULL CHECK (length(otp_hash) = 64),
+  expires_at TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 5),
+  attempt_nonce TEXT,
+  ownership_confirmed_by TEXT REFERENCES "user"(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS admin_password_reset_otps_expires_idx
+  ON admin_password_reset_otps(expires_at);
 CREATE INDEX IF NOT EXISTS admin_audit_log_created_idx ON admin_audit_log(created_at DESC);
 CREATE INDEX IF NOT EXISTS admin_audit_log_actor_created_idx ON admin_audit_log(actor_id, created_at DESC);

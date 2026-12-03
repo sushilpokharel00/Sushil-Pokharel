@@ -1,9 +1,17 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
+import { hashPassword } from 'better-auth/crypto';
 import { createAuth } from './auth.js';
 import { sendEmail } from './email.js';
 import { handlePublicMcp } from './public-mcp.js';
+import {
+  constantTimeStringEqual,
+  generateAdminOtp,
+  hashAdminOtp,
+  isRecentMfaSession,
+} from './admin-password-reset.js';
+import { getPasswordPolicyError } from '../../src/lib/password-policy.js';
 
 const app = new Hono();
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -77,11 +85,38 @@ async function requireUser(context, { allowPasswordReset = false } = {}) {
   return current;
 }
 
-async function requireAdmin(context) {
+function requireAllowedOrigin(context) {
+  const origin = context.req.header('origin');
+  const allowedOrigins = [
+    context.env.SITE_ORIGIN,
+    ...(context.env.ALLOWED_ORIGINS ?? '').split(',').map((item) => item.trim()).filter(Boolean),
+  ];
+  if (!origin || !allowedOrigins.includes(origin)) {
+    jsonError('This request origin is not allowed.', 403);
+  }
+}
+
+function adminOtpSecret(context) {
+  const secret = context.env.ADMIN_SECRET_KEY;
+  if (typeof secret !== 'string' || secret.length < 32) {
+    jsonError('Administrator recovery is not configured.', 503);
+  }
+  return secret;
+}
+
+async function requireAdmin(context, { requireVerifiedMfa = false } = {}) {
   const current = await requireUser(context);
   if (current.user.role !== 'admin') jsonError('Super Admin access is required.', 403);
   if (!current.user.twoFactorEnabled) {
     jsonError('Enable authenticator MFA before using administrator features.', 403);
+  }
+  if (requireVerifiedMfa) {
+    const factor = await context.env.DB.prepare(
+      'SELECT createdAt FROM "twoFactor" WHERE userId = ? AND verified = TRUE',
+    ).bind(current.user.id).first();
+    if (!isRecentMfaSession(current.session?.createdAt, factor?.createdAt)) {
+      jsonError('Complete a fresh authenticator sign-in before generating recovery codes.', 403);
+    }
   }
   return current;
 }
@@ -203,8 +238,159 @@ app.use('/api/*', async (context, next) => {
   await next();
 });
 
+app.post('/api/auth/request-password-reset', (context) => context.json({
+  error: 'Email password resets are disabled. Contact an administrator for a one-time recovery code.',
+}, 410));
 app.on(['GET', 'POST'], '/api/auth/*', (context) => authFor(context).handler(context.req.raw));
 app.all('/api/mcp/public', async (context) => handlePublicMcp(context.req.raw, context.env));
+
+app.post('/api/admin/password-reset/otp', async (context) => {
+  requireAllowedOrigin(context);
+  const current = await requireAdmin(context, { requireVerifiedMfa: true });
+  const input = await bodyJson(context);
+  const email = cleanString(input.email, 'Email', 3, 254).toLowerCase();
+  if (!emailPattern.test(email)) jsonError('Enter a valid email address.');
+  if (input.confirmedOwnership !== true) {
+    jsonError('Confirm that you independently verified this account owner before issuing a code.');
+  }
+
+  const target = await context.env.DB.prepare(
+    `SELECT id, email FROM "user"
+     WHERE lower(email) = ? AND EXISTS (
+       SELECT 1 FROM account
+       WHERE account.userId = "user".id AND account.providerId = 'credential'
+     )`,
+  ).bind(email).first();
+  if (!target) jsonError('No account was found for that email address.', 404);
+
+  const otp = generateAdminOtp();
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+  const otpHash = await hashAdminOtp(target.id, otp, adminOtpSecret(context));
+  const createdAt = now();
+  await context.env.DB.batch([
+    context.env.DB.prepare(
+      `INSERT INTO admin_password_reset_otps
+         (user_id, otp_hash, expires_at, attempts, attempt_nonce, ownership_confirmed_by, created_at)
+       VALUES (?, ?, ?, 0, NULL, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET
+         otp_hash = excluded.otp_hash,
+         expires_at = excluded.expires_at,
+         attempts = 0,
+         attempt_nonce = NULL,
+         ownership_confirmed_by = excluded.ownership_confirmed_by,
+         created_at = excluded.created_at`,
+    ).bind(target.id, otpHash, expiresAt, current.user.id, createdAt),
+    context.env.DB.prepare(
+      `INSERT INTO admin_audit_log (actor_id, action, resource_type, resource_id)
+       VALUES (?, 'password_reset_otp_generated', 'user', ?)`,
+    ).bind(current.user.id, target.id),
+  ]);
+  return context.json({ email: target.email, otp, expiresAt });
+});
+
+app.post('/api/account/admin-password-reset', async (context) => {
+  requireAllowedOrigin(context);
+  const input = await bodyJson(context);
+  const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
+  const otp = typeof input.otp === 'string' ? input.otp.trim() : '';
+  const newPassword = input.newPassword;
+  const invalidRecovery = () => jsonError('The recovery details are invalid, expired, or already used.', 400);
+
+  if (!emailPattern.test(email) || !/^\d{6}$/.test(otp)) invalidRecovery();
+  if (typeof newPassword !== 'string' || newPassword.length > 128) {
+    jsonError('Password must be 128 characters or fewer.');
+  }
+  const passwordError = getPasswordPolicyError(newPassword);
+  if (passwordError) jsonError(passwordError);
+
+  const target = await context.env.DB.prepare(
+    'SELECT id FROM "user" WHERE lower(email) = ?',
+  ).bind(email).first();
+  if (!target) invalidRecovery();
+
+  const currentTime = now();
+  const activeReset = await context.env.DB.prepare(
+    `SELECT otp_hash FROM admin_password_reset_otps
+     WHERE user_id = ? AND expires_at > ? AND attempts < 5
+       AND ownership_confirmed_by IS NOT NULL`,
+  ).bind(target.id, currentTime).first();
+  if (!activeReset) invalidRecovery();
+
+  const otpHash = await hashAdminOtp(target.id, otp, adminOtpSecret(context));
+  if (!constantTimeStringEqual(activeReset.otp_hash, otpHash)) {
+    await context.env.DB.prepare(
+      `UPDATE admin_password_reset_otps SET attempts = attempts + 1
+       WHERE user_id = ? AND otp_hash = ? AND expires_at > ? AND attempts < 5`,
+    ).bind(target.id, activeReset.otp_hash, currentTime).run();
+    invalidRecovery();
+  }
+
+  const passwordHash = await hashPassword(newPassword);
+  const attemptNonce = crypto.randomUUID();
+  const updatedAt = now();
+  const results = await context.env.DB.batch([
+    context.env.DB.prepare(
+      `UPDATE admin_password_reset_otps
+       SET attempts = attempts + 1, attempt_nonce = ?
+       WHERE user_id = ? AND otp_hash = ? AND expires_at > ? AND attempts < 5
+         AND ownership_confirmed_by IS NOT NULL`,
+    ).bind(attemptNonce, target.id, activeReset.otp_hash, currentTime),
+    context.env.DB.prepare(
+      `UPDATE account SET password = ?, updatedAt = ?
+       WHERE userId = ? AND providerId = 'credential'
+         AND EXISTS (
+           SELECT 1 FROM admin_password_reset_otps
+           WHERE user_id = ? AND otp_hash = ? AND expires_at > ?
+             AND attempts <= 5 AND attempt_nonce = ?
+             AND ownership_confirmed_by IS NOT NULL
+         )`,
+    ).bind(passwordHash, updatedAt, target.id, target.id, activeReset.otp_hash, currentTime, attemptNonce),
+    context.env.DB.prepare(
+      `UPDATE "user" SET emailVerified = TRUE, forcePasswordReset = FALSE, updatedAt = ?
+       WHERE id = ? AND EXISTS (
+         SELECT 1 FROM account
+         WHERE userId = ? AND providerId = 'credential'
+           AND password = ?
+       )`,
+    ).bind(updatedAt, target.id, target.id, passwordHash),
+    context.env.DB.prepare(
+      `DELETE FROM session WHERE userId = ? AND EXISTS (
+         SELECT 1 FROM account
+         WHERE userId = ? AND providerId = 'credential'
+           AND password = ?
+       )`,
+    ).bind(target.id, target.id, passwordHash),
+    context.env.DB.prepare(
+      `INSERT INTO admin_audit_log (actor_id, action, resource_type, resource_id)
+       SELECT ownership_confirmed_by, 'admin_password_reset_completed', 'user', ?
+       FROM admin_password_reset_otps
+       WHERE user_id = ? AND otp_hash = ? AND EXISTS (
+         SELECT 1 FROM account
+         WHERE userId = ? AND providerId = 'credential'
+           AND password = ?
+       )`,
+    ).bind(target.id, target.id, activeReset.otp_hash, target.id, passwordHash),
+    context.env.DB.prepare(
+      `DELETE FROM admin_password_reset_otps
+       WHERE user_id = ? AND otp_hash = ? AND EXISTS (
+         SELECT 1 FROM account
+         WHERE userId = ? AND providerId = 'credential'
+           AND password = ?
+       ) AND EXISTS (
+         SELECT 1 FROM "user" WHERE id = ? AND emailVerified = TRUE
+       )`,
+    ).bind(target.id, activeReset.otp_hash, target.id, passwordHash, target.id),
+  ]);
+
+  if (!results[1]?.meta?.changes) invalidRecovery();
+  if (!results[2]?.meta?.changes || !results[4]?.meta?.changes || !results[5]?.meta?.changes) {
+    throw new Error('Admin-assisted password reset did not complete all required updates.');
+  }
+  return context.json({
+    ok: true,
+    message: 'Your password was reset and an administrator confirmed your account ownership. Sign in with your new password.',
+  });
+});
 
 app.get('/api/settings', async (context) => {
   const settings = await context.env.DB.prepare(

@@ -1588,6 +1588,22 @@ main:focus {
   color: #415b70;
 }
 
+.admin-contact-details {
+  display: grid;
+  gap: 5px;
+}
+
+.admin-contact-details p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-contact-details a {
+  color: inherit;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
 .auth-home-link {
   display: inline-block;
   margin-top: 25px;

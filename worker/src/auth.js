@@ -20,15 +20,6 @@ export function createAuth(env, requestUrl) {
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
-      sendResetPassword: async ({ user, url }) => {
-        await sendEmail(env, {
-          to: user.email,
-          subject: 'Reset your password',
-          body: 'A password reset was requested for your account. This link can be used once and expires shortly.',
-          actionUrl: url,
-          actionLabel: 'Reset password',
-        });
-      },
       onPasswordReset: async ({ user }) => {
         await env.DB.prepare(
           'UPDATE "user" SET forcePasswordReset = FALSE, updatedAt = ? WHERE id = ?',

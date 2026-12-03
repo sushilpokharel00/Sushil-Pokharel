@@ -1,4 +1,5 @@
 BETTER_AUTH_SECRET=replace-with-at-least-32-random-bytes
+ADMIN_SECRET_KEY=replace-with-at-least-32-different-random-bytes
 RESEND_API_KEY=re_your_resend_key
 NEWSLETTER_TOKEN_SECRET=replace-with-at-least-32-different-random-bytes
 ANALYTICS_HASH_SECRET=replace-with-at-least-32-different-random-bytes

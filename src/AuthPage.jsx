@@ -14,6 +14,11 @@ import { navigateTo, sitePath } from './site-path.js';
 
 const authRedirectOrigin = import.meta.env.VITE_AUTH_REDIRECT_URL?.trim()
   || 'https://sushilpokharel00.com.np';
+const adminContact = {
+  name: import.meta.env.VITE_ADMIN_CONTACT_NAME?.trim() || '',
+  phone: import.meta.env.VITE_ADMIN_CONTACT_PHONE?.trim() || '',
+  email: import.meta.env.VITE_ADMIN_CONTACT_EMAIL?.trim() || '',
+};
 
 function setPageMetadata(title, description) {
   document.title = title;
@@ -290,13 +295,28 @@ export default function AuthPage({
 
   async function handlePasswordReset(event) {
     event.preventDefault();
+    const passwordError = getPasswordPolicyError(newPassword);
+    if (passwordError) {
+      setNotice({ kind: 'error', text: passwordError });
+      return;
+    }
     await runAction(
-      () => authClient.requestPasswordReset({
-        email: email.trim(),
-        redirectTo: getAuthRedirectUrl(sitePath('/reset-password'), authRedirectOrigin),
+      () => apiRequest('/api/account/admin-password-reset', {
+        method: 'POST',
+        body: {
+          email: email.trim(),
+          otp: otp.trim(),
+          newPassword,
+        },
       }),
       () => {
-        setNotice({ kind: 'success', text: 'If an account exists for that email, a password reset link is on its way.' });
+        setOtp('');
+        setNewPassword('');
+        setScreen('sign-in');
+        setNotice({
+          kind: 'success',
+          text: 'Your password was reset and an administrator confirmed your account ownership. Sign in with your new password.',
+        });
       },
     );
   }
@@ -495,10 +515,43 @@ export default function AuthPage({
       <>
         <span className="auth-eyebrow">ACCOUNT RECOVERY</span>
         <h1>Reset your password</h1>
-        <p className="auth-description">We’ll email you a secure, one-time link to choose a new password.</p>
+        <p className="auth-description">Contact the administrator for an account-recovery code. The administrator must independently confirm account ownership before issuing it.</p>
+        <aside className="auth-notice info admin-contact-details" aria-label="Administrator contact details">
+          <strong>Contact an administrator</strong>
+          {adminContact.name && <p>Name: {adminContact.name}</p>}
+          {adminContact.phone && (
+            <p>Phone / WhatsApp: <a href={`https://wa.me/${adminContact.phone.replace(/\D/g, '')}`}>{adminContact.phone}</a></p>
+          )}
+          {adminContact.email && <p>Email: <a href={`mailto:${adminContact.email}`}>{adminContact.email}</a></p>}
+          {!adminContact.name && !adminContact.phone && !adminContact.email && (
+            <p>Administrator contact details have not been configured. Contact the site owner through a trusted channel.</p>
+          )}
+        </aside>
         <form className="auth-form" onSubmit={handlePasswordReset}>
           <AuthField id="reset-email" label="Email address" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-          <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Sending link…' : 'Email me a reset link'}</button>
+          <AuthField
+            id="reset-otp"
+            label="Six-digit administrator code"
+            autoComplete="one-time-code"
+            inputMode="numeric"
+            pattern="[0-9]{6}"
+            maxLength={6}
+            value={otp}
+            onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))}
+          />
+          <AuthField
+            id="reset-new-password"
+            label="New password (8+ characters, upper/lowercase, number and symbol)"
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            maxLength={128}
+            value={newPassword}
+            onChange={(event) => setNewPassword(event.target.value)}
+          />
+          <button className="auth-submit" type="submit" disabled={busy || otp.length !== 6}>
+            {busy ? 'Resetting password…' : 'Reset password'}
+          </button>
         </form>
         <p className="auth-switch"><button type="button" onClick={() => goTo('sign-in')}>Back to sign in</button></p>
       </>

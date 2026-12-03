@@ -23,6 +23,11 @@ export default function AdminPage() {
   const [requestsLoading, setRequestsLoading] = useState(false);
   const [replyingTo, setReplyingTo] = useState('');
   const [busy, setBusy] = useState(false);
+  const [resetOtpBusy, setResetOtpBusy] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetOtp, setResetOtp] = useState('');
+  const [resetOtpExpiresAt, setResetOtpExpiresAt] = useState('');
+  const [confirmedResetOwnership, setConfirmedResetOwnership] = useState(false);
   const [notice, setNotice] = useState(null);
 
   useEffect(() => {
@@ -143,6 +148,32 @@ export default function AdminPage() {
     }
   }
 
+  async function handleGenerateResetOtp(event) {
+    event.preventDefault();
+    setResetOtp('');
+    setResetOtpExpiresAt('');
+    setResetOtpBusy(true);
+    setNotice(null);
+    try {
+      const result = await apiRequest('/api/admin/password-reset/otp', {
+        method: 'POST',
+        body: {
+          email: resetEmail.trim(),
+          confirmedOwnership: confirmedResetOwnership,
+        },
+      });
+      setResetEmail(result.email);
+      setResetOtp(result.otp);
+      setResetOtpExpiresAt(result.expiresAt);
+      setConfirmedResetOwnership(false);
+      setNotice({ kind: 'success', text: 'A one-time recovery code was generated. Give it only to the account owner through the trusted channel you verified.' });
+    } catch (error) {
+      setNotice({ kind: 'error', text: error.message || 'Could not generate an account recovery code.' });
+    } finally {
+      setResetOtpBusy(false);
+    }
+  }
+
   let content;
   if (access === 'checking') {
     content = null;
@@ -192,6 +223,7 @@ export default function AdminPage() {
           </a>
           <span className="admin-console-nav-label">WORKSPACE</span>
           <a href="#admin-platform-title">Platform overview</a>
+          <a href="#admin-password-recovery-title">Account recovery</a>
           <a href="#admin-site-mode-title">Website controls</a>
           <a href="#admin-support-title">Support inbox</a>
           <span className="admin-console-nav-label">MANAGEMENT</span>
@@ -217,6 +249,47 @@ export default function AdminPage() {
             </div>
           </header>
           <AdminPlatformPanel />
+          <section className="admin-site-settings" aria-labelledby="admin-password-recovery-title">
+            <div className="admin-section-heading">
+              <div>
+                <span className="auth-eyebrow">ACCOUNT SECURITY</span>
+                <h2 id="admin-password-recovery-title">Admin-assisted account recovery</h2>
+                <p className="auth-description">Only generate a code after independently confirming the person owns the account through a trusted, previously established channel. This action requires an authenticator sign-in within the last 15 minutes. Issuing a code confirms ownership and will verify the email when the reset succeeds. Codes expire in 10 minutes, allow at most five attempts, and can be used once.</p>
+              </div>
+            </div>
+            <form className="auth-form" onSubmit={handleGenerateResetOtp}>
+              <div className="auth-field">
+                <label htmlFor="admin-reset-email">Account email address</label>
+                <input
+                  id="admin-reset-email"
+                  type="email"
+                  autoComplete="email"
+                  value={resetEmail}
+                  onChange={(event) => setResetEmail(event.target.value)}
+                  maxLength={254}
+                  required
+                />
+              </div>
+              <label className="admin-checkbox">
+                <input
+                  type="checkbox"
+                  checked={confirmedResetOwnership}
+                  onChange={(event) => setConfirmedResetOwnership(event.target.checked)}
+                  required
+                />
+                <span>I independently confirmed this person owns the account through a trusted channel.</span>
+              </label>
+              <button className="auth-submit" type="submit" disabled={resetOtpBusy || !confirmedResetOwnership}>
+                {resetOtpBusy ? 'Generating code…' : 'Generate one-time recovery code'}
+              </button>
+            </form>
+            {resetOtp && (
+              <p className="auth-notice info" role="status">
+                Recovery code for <strong>{resetEmail}</strong>: <strong>{resetOtp}</strong>
+                {resetOtpExpiresAt && <> · Expires {new Date(resetOtpExpiresAt).toLocaleString()}</>}
+              </p>
+            )}
+          </section>
           <section className="admin-site-settings" aria-labelledby="admin-site-mode-title">
             <div className="admin-section-heading">
               <div>

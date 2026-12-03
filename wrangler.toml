@@ -14,7 +14,7 @@ zone_name = "sushilpokharel00.com.np"
 
 [vars]
 SITE_ORIGIN = "https://sushilpokharel00.com.np"
-ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
+ALLOWED_ORIGINS = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173"
 NEWSLETTER_FROM_EMAIL = "Sushil Pokharel <newsletter@sushilpokharel00.com.np>"
 MIGRATION_FREEZE = "false"
 
