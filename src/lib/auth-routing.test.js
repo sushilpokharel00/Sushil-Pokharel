@@ -5,12 +5,19 @@ import {
   getAuthRedirectUrl,
   getDashboardPath,
   getUsernameError,
+  isEmailIdentifier,
   isPasswordRecoveryUrl,
   normalizeUsername,
 } from './auth-routing.js';
 
 test('username normalization is consistent and case-insensitive', () => {
   assert.equal(normalizeUsername('  Sushil_7  '), 'sushil_7');
+});
+
+test('sign-in identifiers distinguish email addresses from usernames', () => {
+  assert.equal(isEmailIdentifier('person@example.com'), true);
+  assert.equal(isEmailIdentifier('  person@example.com  '), true);
+  assert.equal(isEmailIdentifier('sushil_7'), false);
 });
 
 test('username validation matches the database constraints', () => {

@@ -3,6 +3,7 @@ import {
   getAuthRedirectUrl,
   getDashboardPath,
   getUsernameError,
+  isEmailIdentifier,
   isPasswordRecoveryUrl,
   normalizeUsername,
 } from './lib/auth-routing.js';
@@ -211,12 +212,20 @@ export default function AuthPage({
 
   async function handleSignIn(event) {
     event.preventDefault();
+    const identifier = username.trim();
+    const signIn = isEmailIdentifier(identifier)
+      ? () => authClient.signIn.email({
+          email: identifier,
+          password,
+          callbackURL: getAuthRedirectUrl(sitePath(isAdminPage ? '/admin/dashboard' : '/user/dashboard'), authRedirectOrigin),
+        })
+      : () => authClient.signIn.username({
+          username: normalizeUsername(identifier),
+          password,
+          callbackURL: getAuthRedirectUrl(sitePath(isAdminPage ? '/admin/dashboard' : '/user/dashboard'), authRedirectOrigin),
+        });
     await runAction(
-      () => authClient.signIn.username({
-        username: normalizeUsername(username),
-        password,
-        callbackURL: getAuthRedirectUrl(sitePath(isAdminPage ? '/admin/dashboard' : '/user/dashboard'), authRedirectOrigin),
-      }),
+      signIn,
       async ({ data }) => {
         setPassword('');
         if (data?.twoFactorRedirect) {
