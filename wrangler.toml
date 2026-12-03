@@ -16,7 +16,7 @@ NEWSLETTER_FROM_EMAIL = "Sushil Pokharel <newsletter@sushilpokharel00.com.np>"
 [[d1_databases]]
 binding = "DB"
 database_name = "sushil-pokharel"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "cddf70ca-3e2e-460e-bb10-e694cc704153"
 
 [[r2_buckets]]
 binding = "FILES"
