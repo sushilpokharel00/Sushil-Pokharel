@@ -20,6 +20,26 @@ function setPageMetadata(title, description) {
   document.querySelector('meta[name="description"]')?.setAttribute('content', description);
 }
 
+function getAuthErrorMessage(error) {
+  if (!error) return 'The request could not be completed. Please try again.';
+  const code = error.code;
+  const message = typeof error.message === 'string' ? error.message.trim() : '';
+  if (code === 'INVALID_EMAIL_OR_PASSWORD' || code === 'INVALID_USERNAME_OR_PASSWORD') {
+    return 'The username/email or password is incorrect.';
+  }
+  if (code === 'EMAIL_NOT_VERIFIED') {
+    return 'Confirm your email address first. Check the verification email you received.';
+  }
+  if (code === 'USER_ALREADY_EXISTS') {
+    return 'An account already exists with that email or username.';
+  }
+  if (code === 'USERNAME_IS_ALREADY_TAKEN') {
+    return 'That username is already in use. Choose another username.';
+  }
+  if (message) return message;
+  return 'The request could not be completed. Check your connection and try again.';
+}
+
 function AuthField({
   id,
   label,
@@ -201,7 +221,7 @@ export default function AuthPage({
     setNotice(null);
     try {
       const { error, ...result } = await action();
-      if (error) throw error;
+      if (error) throw new Error(getAuthErrorMessage(error));
       if (onSuccess) await onSuccess(result);
     } catch (error) {
       setNotice({ kind: 'error', text: error.message || 'The request could not be completed. Please try again.' });
