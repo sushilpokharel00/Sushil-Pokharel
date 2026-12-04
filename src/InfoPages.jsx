@@ -104,27 +104,27 @@ export function HomeContent() {
           <span className="portfolio-project-count">01 — 03</span>
         </div>
         <div className="portfolio-project-grid">
-          <article className="portfolio-project-card">
+          <a className="portfolio-project-card" href={sitePath('/contact')}>
             <span className="portfolio-project-number">01</span>
             <span className="portfolio-project-type">WEB · PERSONAL</span>
             <h3>This website</h3>
             <p>A simple home for my work, useful links, and ways to get in touch.</p>
-            <a href={sitePath('/contact')}>Get in touch <span aria-hidden="true">↗</span></a>
-          </article>
-          <article className="portfolio-project-card">
+            <span className="portfolio-project-action">Get in touch <span aria-hidden="true">↗</span></span>
+          </a>
+          <a className="portfolio-project-card" href={sitePath('/app')}>
             <span className="portfolio-project-number">02</span>
             <span className="portfolio-project-type">ANDROID · APP</span>
             <h3>Website companion</h3>
             <p>A lightweight Android app for opening this website on the go.</p>
-            <a href={sitePath('/app')}>About the app <span aria-hidden="true">↗</span></a>
-          </article>
-          <article className="portfolio-project-card">
+            <span className="portfolio-project-action">About the app <span aria-hidden="true">↗</span></span>
+          </a>
+          <a className="portfolio-project-card" href={sitePath('/extension-privacy-policy')}>
             <span className="portfolio-project-number">03</span>
             <span className="portfolio-project-type">BROWSER · PROJECT</span>
             <h3>PokharelSuite Pro</h3>
             <p>A browser-extension project with its own published privacy information.</p>
-            <a href={sitePath('/extension-privacy-policy')}>Project information <span aria-hidden="true">↗</span></a>
-          </article>
+            <span className="portfolio-project-action">Project information <span aria-hidden="true">↗</span></span>
+          </a>
         </div>
       </section>
 

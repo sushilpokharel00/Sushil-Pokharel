@@ -650,6 +650,15 @@ main:focus {
   color: #273a34;
   font: 800 20px/1 'Manrope', sans-serif;
   letter-spacing: -1.1px;
+  transition: color 160ms ease, transform 160ms ease;
+}
+
+.brand:hover {
+  color: var(--accent-dark);
+}
+
+.brand:active {
+  transform: scale(.98);
 }
 
 .brand-mark {
@@ -713,8 +722,35 @@ main:focus {
 }
 
 .header-nav a {
+  position: relative;
   padding: 10px 0;
   transition: color 150ms ease;
+}
+
+.header-nav a::after {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  content: '';
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 160ms ease;
+}
+
+.header-nav a:hover::after,
+.header-nav a[aria-current='page']::after {
+  transform: scaleX(1);
+}
+
+.header-nav a:active,
+.footer-column a:active,
+.portfolio-text-link:active,
+.footer-cookie-settings:active {
+  transform: scale(.98);
 }
 
 .header-nav a[aria-current='page'] {
@@ -2041,6 +2077,10 @@ p {
 .contact-submit:hover {
   transform: translateY(-1px);
   background: #315648;
+}
+
+.contact-submit:active {
+  transform: scale(.98);
 }
 
 .contact-submit:focus-visible {
@@ -3634,6 +3674,10 @@ p {
   color: var(--accent-dark);
 }
 
+.cookie-consent-actions button:active {
+  transform: scale(.97);
+}
+
 .cookie-consent-link:hover {
   background: #f2f6f3;
 }
@@ -3766,6 +3810,10 @@ p {
   border-color: #b7c9bf;
   background: #f3f7f4;
   transform: translateY(-1px);
+}
+
+.theme-toggle:active {
+  transform: scale(.94);
 }
 
 .theme-toggle svg {
@@ -4098,6 +4146,10 @@ p {
   background: var(--accent-dark);
 }
 
+.portfolio-primary-link:active {
+  transform: scale(.98);
+}
+
 .portfolio-primary-link span {
   font-size: 17px;
 }
@@ -4210,6 +4262,20 @@ p {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: rgba(255, 255, 255, .48);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease, background 180ms ease;
+}
+
+.portfolio-project-card:hover,
+.portfolio-project-card:focus-visible {
+  transform: translateY(-4px);
+  border-color: rgba(66, 107, 94, .55);
+  box-shadow: 0 14px 34px rgba(32, 42, 54, .1);
+}
+
+.portfolio-project-card:active {
+  transform: translateY(-1px) scale(.99);
 }
 
 .portfolio-project-number {
@@ -4238,12 +4304,22 @@ p {
   line-height: 1.75;
 }
 
-.portfolio-project-card a {
+.portfolio-project-action {
   width: fit-content;
   margin-top: auto;
   color: var(--accent-dark);
   font-size: 11px;
   font-weight: 700;
+}
+
+.portfolio-project-action span {
+  display: inline-block;
+  transition: transform 180ms ease;
+}
+
+.portfolio-project-card:hover .portfolio-project-action span,
+.portfolio-project-card:focus-visible .portfolio-project-action span {
+  transform: translate(2px, -2px);
 }
 
 .portfolio-contact {
