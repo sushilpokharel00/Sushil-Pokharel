@@ -22,9 +22,9 @@ function PageIntro({ eyebrow, title, description, updated }) {
   );
 }
 
-function PolicySection({ title, children }) {
+function PolicySection({ id, title, children }) {
   return (
-    <section className="info-section">
+    <section className="info-section" id={id}>
       <h2>{title}</h2>
       {children}
     </section>
@@ -193,28 +193,143 @@ export function ExtensionPrivacyPage({ Header, Footer }) {
       Footer={Footer}
       eyebrow="POKHARELSUITE PRO"
       title="PokharelSuite Pro Privacy Policy"
-      description="Privacy information for the PokharelSuite Pro browser-extension project."
+      description="Privacy information for the PokharelSuite Pro browser extension and its related website."
       updated="December 4, 2026"
       path="/extension-privacy-policy"
     >
       <p>
-        The extension package and source code are not included in this
-        repository, so this page cannot verify its features, permissions, or
-        data flows. Do not rely on this page as a complete description of
-        extension behavior until those details are independently confirmed.
+        This policy is for PokharelSuite Pro, a browser-extension project by
+        Sushil Pokharel. The extension package, source code, and manifest are
+        not included in this repository. As a result, its actual features,
+        requested permissions, data collection, storage, and network
+        connections cannot be verified here. This policy distinguishes
+        verified behavior of this website from extension behavior that still
+        requires confirmation; it does not claim that unverified extension
+        features are private or operate locally.
       </p>
-      <PolicySection title="Website accounts">
+      <nav className="policy-toc" aria-label="Privacy policy sections">
+        <h2>On this page</h2>
+        <ol>
+          {[
+            ['scope', 'Scope'],
+            ['extension-data', 'Extension data and features'],
+            ['permissions', 'Permissions and browsing data'],
+            ['website-data', 'Related website'],
+            ['providers', 'Third-party services'],
+            ['storage', 'Storage and retention'],
+            ['choices', 'Your choices and rights'],
+            ['children', 'Children’s privacy'],
+            ['changes', 'Policy changes'],
+            ['contact', 'Contact'],
+          ].map(([id, title]) => <li key={id}><a href={`#${id}`}>{title}</a></li>)}
+        </ol>
+      </nav>
+      <PolicySection id="scope" title="1. Scope">
         <p>
-          This website no longer offers registration, sign-in, user profiles,
-          or account-linked support. Any extension functionality that depends
-          on an account must be considered unavailable unless documented by a
-          separately maintained product.
+          This policy explains what can currently be confirmed about this
+          website and what remains to be verified for the extension. It does
+          not cover independent websites opened in your browser or third-party
+          products, which have their own privacy policies. The policy URL is{' '}
+          <a href={`${siteOrigin}/extension-privacy-policy`}>
+            {siteOrigin}/extension-privacy-policy
+          </a>.
         </p>
       </PolicySection>
-      <PolicySection title="Contact">
+      <PolicySection id="extension-data" title="2. Extension data and features">
         <p>
-          For questions about this policy, email{' '}
+          The extension implementation is not available for inspection in this
+          repository. I therefore cannot accurately identify which information
+          its features read, create, transmit, or store, or whether any
+          processing is performed by the browser, a server, or another
+          provider. No specific claim is made here about media downloads, file
+          conversion, ad filtering, QR-code generation, or other possible
+          utilities until the extension package has been reviewed.
+        </p>
+        <p>
+          Before using or publishing the extension, review its current store
+          listing and permission prompts. If a feature asks you to provide
+          text, a URL, a file, or other information, consider that information
+          potentially accessible to the extension and the service providers it
+          contacts until its implementation and disclosures confirm otherwise.
+        </p>
+      </PolicySection>
+      <PolicySection id="permissions" title="3. Permissions and browsing data">
+        <p>
+          The extension manifest is not included here, so its permissions and
+          host access cannot be listed or explained reliably. The final
+          extension disclosure should name each permission, explain the
+          feature that needs it, and identify any browsing or page data the
+          extension reads or sends. Do not infer that the extension monitors,
+          blocks, or records browsing activity from its name alone.
+        </p>
+      </PolicySection>
+      <PolicySection id="website-data" title="4. Related website">
+        <p>
+          This website is a public portfolio and does not provide website
+          registration, sign-in, user profiles, or account-linked support.
+          Its contact form prepares a message in your email application; the
+          website does not send or store that draft.
+        </p>
+        <p>
+          The website stores your selected theme and cookie choices in your
+          browser’s local storage. Google AdSense is loaded only when you
+          allow advertising in Cookie settings. The website host and enabled
+          third-party services may process technical request information
+          needed to deliver their services.
+        </p>
+      </PolicySection>
+      <PolicySection id="providers" title="5. Third-party services">
+        <p>
+          The website is hosted through GitHub Pages and may load Google
+          AdSense if you opt in to advertising. These providers have their own
+          privacy policies. Extension-specific APIs, analytics, crash
+          reporting, update services, and other providers have not been
+          verified because the extension package is unavailable in this
+          repository.
+        </p>
+      </PolicySection>
+      <PolicySection id="storage" title="6. Storage and retention">
+        <p>
+          Website theme and advertising choices remain in your browser until
+          you change or clear them. The extension’s storage locations,
+          retention periods, synchronization, backups, and deletion behavior
+          cannot be confirmed without inspecting its implementation and the
+          services it uses.
+        </p>
+      </PolicySection>
+      <PolicySection id="choices" title="7. Your choices and rights">
+        <p>
+          You can change advertising consent in Cookie settings, clear website
+          local storage through your browser, and choose whether to use or
+          uninstall the extension. Depending on where you live, you may have
+          rights to request access to, correction of, or deletion of personal
+          information. Send privacy requests to{' '}
           <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
+        </p>
+      </PolicySection>
+      <PolicySection id="children" title="8. Children’s privacy">
+        <p>
+          The extension and website are not intended to knowingly collect
+          personal information from children under 13, or the applicable
+          minimum age where they live. A parent or guardian who has a privacy
+          concern may contact me using the details below.
+        </p>
+      </PolicySection>
+      <PolicySection id="changes" title="9. Policy changes">
+        <p>
+          This policy may be updated when the website or extension changes.
+          The updated date at the top identifies the latest revision. Review
+          the policy and the extension’s current store disclosures for
+          material changes.
+        </p>
+      </PolicySection>
+      <PolicySection id="contact" title="10. Contact">
+        <p>
+          <strong>Developer:</strong> Sushil Pokharel<br />
+          <strong>Website:</strong>{' '}
+          <a href={siteOrigin}>{siteOrigin}</a><br />
+          <strong>Privacy questions:</strong>{' '}
+          <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
         </p>
       </PolicySection>
     </InfoLayout>
