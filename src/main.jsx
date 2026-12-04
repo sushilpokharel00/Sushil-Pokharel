@@ -4,7 +4,6 @@ import App from './App.jsx';
 import { configureNativeApp } from './native-app.js';
 import { applyTheme, getInitialTheme } from './lib/theme.js';
 import './styles.css';
-import './dashboard.css';
 
 configureNativeApp();
 

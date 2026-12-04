@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { openExternalUrl } from './native-app.js';
-import { apiRequest } from './lib/api.js';
 import { sitePath } from './site-path.js';
 
 const contactEmail = 'pokharelsushil242@googlemail.com';
@@ -9,8 +8,7 @@ const siteOrigin = 'https://sushilpokharel00.com.np';
 function setPageMetadata(title, description, path) {
   document.title = title;
   document.querySelector('meta[name="description"]')?.setAttribute('content', description);
-  const canonical = document.querySelector('link[rel="canonical"]');
-  canonical?.setAttribute('href', `${siteOrigin}${path}`);
+  document.querySelector('link[rel="canonical"]')?.setAttribute('href', `${siteOrigin}${path}`);
 }
 
 function PageIntro({ eyebrow, title, description, updated }) {
@@ -24,9 +22,9 @@ function PageIntro({ eyebrow, title, description, updated }) {
   );
 }
 
-function PolicySection({ id, title, children }) {
+function PolicySection({ title, children }) {
   return (
-    <section className="info-section" id={id}>
+    <section className="info-section">
       <h2>{title}</h2>
       {children}
     </section>
@@ -44,9 +42,7 @@ function InfoLayout({ Header, Footer, eyebrow, title, description, updated, path
       <main id="main-content" className="info-page" tabIndex="-1">
         <div className="info-shell">
           <nav className="breadcrumb" aria-label="Breadcrumb">
-            <a href={sitePath('/')}>Home</a>
-            <span aria-hidden="true">/</span>
-            <span>{title}</span>
+            <a href={sitePath('/')}>Home</a><span aria-hidden="true">/</span><span>{title}</span>
           </nav>
           <PageIntro eyebrow={eyebrow} title={title} description={description} updated={updated} />
           <article className="info-content">{children}</article>
@@ -57,137 +53,133 @@ function InfoLayout({ Header, Footer, eyebrow, title, description, updated, path
   );
 }
 
+export function HomeContent() {
+  useEffect(() => {
+    setPageMetadata(
+      'Sushil Pokharel | Personal website',
+      'The personal website of Sushil Pokharel, based in Bhaktapur, Nepal.',
+      '/',
+    );
+  }, []);
+
+  return (
+    <main id="main-content" className="portfolio-main" tabIndex="-1">
+      <section className="portfolio-hero" aria-labelledby="portfolio-title">
+        <div className="portfolio-hero-copy">
+          <span className="eyebrow"><span /> PERSONAL WEBSITE · BHAKTAPUR, NEPAL</span>
+          <h1 id="portfolio-title">Hello, I’m <span>Sushil Pokharel.</span></h1>
+          <p>
+            This is my corner of the web: a place to share the projects I’m
+            building and make it easy to get in touch.
+          </p>
+          <div className="portfolio-actions">
+            <a className="portfolio-primary-link" href={sitePath('/#projects')}>Explore my projects <span aria-hidden="true">↘</span></a>
+            <a className="portfolio-text-link" href={sitePath('/contact')}>Say hello</a>
+          </div>
+        </div>
+        <div className="portfolio-orbit" aria-hidden="true">
+          <div className="portfolio-orbit-ring" />
+          <div className="portfolio-orbit-core">SP</div>
+          <span className="portfolio-orbit-dot" />
+        </div>
+      </section>
+
+      <section className="portfolio-about" id="about" aria-labelledby="about-title">
+        <div>
+          <span className="eyebrow"><span /> A LITTLE ABOUT ME</span>
+          <h2 id="about-title">Curious by nature.<br />Building one idea at a time.</h2>
+        </div>
+        <p>
+          I’m based in Bhaktapur, Nepal. I enjoy turning ideas into practical
+          digital projects, learning as I go, and sharing the results here.
+        </p>
+      </section>
+
+      <section className="portfolio-projects" id="projects" aria-labelledby="projects-title">
+        <div className="portfolio-section-heading">
+          <div>
+            <span className="eyebrow"><span /> SELECTED WORK</span>
+            <h2 id="projects-title">Things I’ve made</h2>
+          </div>
+          <span className="portfolio-project-count">01 — 03</span>
+        </div>
+        <div className="portfolio-project-grid">
+          <article className="portfolio-project-card">
+            <span className="portfolio-project-number">01</span>
+            <span className="portfolio-project-type">WEB · PERSONAL</span>
+            <h3>This website</h3>
+            <p>A simple home for my work, useful links, and ways to get in touch.</p>
+            <a href={sitePath('/contact')}>Get in touch <span aria-hidden="true">↗</span></a>
+          </article>
+          <article className="portfolio-project-card">
+            <span className="portfolio-project-number">02</span>
+            <span className="portfolio-project-type">ANDROID · APP</span>
+            <h3>Website companion</h3>
+            <p>A lightweight Android app for opening this website on the go.</p>
+            <a href={sitePath('/app')}>About the app <span aria-hidden="true">↗</span></a>
+          </article>
+          <article className="portfolio-project-card">
+            <span className="portfolio-project-number">03</span>
+            <span className="portfolio-project-type">BROWSER · PROJECT</span>
+            <h3>PokharelSuite Pro</h3>
+            <p>A browser-extension project with its own published privacy information.</p>
+            <a href={sitePath('/extension-privacy-policy')}>Project information <span aria-hidden="true">↗</span></a>
+          </article>
+        </div>
+      </section>
+
+      <section className="portfolio-contact" aria-labelledby="portfolio-contact-title">
+        <span className="eyebrow"><span /> HAVE A QUESTION OR IDEA?</span>
+        <h2 id="portfolio-contact-title">Let’s make a connection.</h2>
+        <a className="portfolio-primary-link" href={sitePath('/contact')}>Contact me <span aria-hidden="true">↗</span></a>
+      </section>
+    </main>
+  );
+}
+
 export function PrivacyPage({ Header, Footer }) {
   return (
     <InfoLayout
       Header={Header}
       Footer={Footer}
-      eyebrow="YOUR INFORMATION"
+      eyebrow="YOUR PRIVACY"
       title="Privacy Policy"
-      description="Learn what information this website handles, why it is used, and the choices available to you."
-      updated="December 3, 2026"
+      description="What information this personal website handles and the choices available to you."
+      updated="December 4, 2026"
       path="/privacy"
     >
       <p>
-        This Privacy Policy explains how Sushil Pokharel (“I,” “me,” or “my”)
-        handles information when you visit sushilpokharel00.com.np, use its
-        account and support features, or download the Android app. It should be
-        read with the <a href={sitePath('/terms')}>Terms &amp; Conditions</a>.
+        This website is a public portfolio. It does not provide user accounts,
+        sign-in, private messaging, or an account dashboard.
       </p>
-      <PolicySection title="Information you provide">
-        <ul>
-          <li>
-            <strong>Account information:</strong> your email address and, if you
-            choose to provide it, your name. Better Auth, running through the
-            Cloudflare Worker, handles account registration, sign-in, password
-            recovery, and authentication factors. I do not receive or store your
-            account password in readable form.
-          </li>
-          <li>
-            <strong>Support requests:</strong> the subject and message you
-            submit while signed in, along with your account ID and email
-            address, so I can respond through your support inbox.
-          </li>
-          <li>
-            <strong>Contact and beta emails:</strong> these forms prepare an
-            email draft in your email app. The website does not send or store
-            the draft; information is shared with the recipient only if you
-            choose to send it.
-          </li>
-          <li>
-            <strong>Profile and posts:</strong> your display name, optional
-            avatar, and content you choose to save or submit for review. Only
-            administrator-approved posts are publicly visible.
-          </li>
-          <li>
-            <strong>Newsletter:</strong> if you subscribe, your email address
-            is stored to send occasional updates after you confirm your
-            subscription. Emails include an unsubscribe link.
-          </li>
-        </ul>
-      </PolicySection>
-      <PolicySection title="Information handled by the website">
+      <PolicySection title="Information you choose to share">
         <p>
-          Your browser stores a Better Auth session cookie so account features
-          can work between visits. Account and session records are stored in
-          Cloudflare D1 through the Worker API. The site may also receive
-          operational information such as the page requested, browser
-          information, and network information through the hosting, security,
-          and service providers needed to deliver the site.
+          The contact form prepares a message in your email app. This website
+          does not submit or store that draft; your email provider receives it
+          only if you choose to send it.
         </p>
       </PolicySection>
-      <PolicySection title="Privacy-preserving site analytics">
+      <PolicySection title="Browser storage">
         <p>
-          If you allow analytics in Cookie settings, the site records daily
-          visits by page using a keyed hash derived from the request IP address.
-          The raw address is not stored in the analytics table. The records
-          help estimate traffic and are not a live-session tracker or an audited
-          uptime service.
+          The site stores your display-theme and cookie choices in your
+          browser’s local storage. Essential storage is used only to remember
+          those choices.
         </p>
       </PolicySection>
-      <PolicySection title="Advertising, cookies, and similar technologies">
+      <PolicySection title="Advertising and hosting">
         <p>
           Google AdSense is loaded only if you allow advertising technologies
-          in Cookie settings. If enabled, Google and its advertising partners
-          may use cookies, local storage, web beacons, or similar technologies
-          to provide, measure, and personalize ads, subject to your location,
-          consent choices, and Google’s settings. Advertising partners may
-          receive information such as your browser, device, and visits to this
-          site.
-        </p>
-        <p>
-          You can review or change your choices at any time using Cookie
-          settings in the footer. You can also manage ad personalization in{' '}
-          <a href="https://adssettings.google.com/" target="_blank" rel="noreferrer">Google Ads Settings</a>.
-          Browser controls can also remove stored cookies.
+          in Cookie settings. If enabled, Google and its partners may use
+          cookies or similar technologies under their own privacy practices.
+          The website host may process technical request information to
+          deliver and secure the site.
         </p>
       </PolicySection>
-      <PolicySection title="Why information is used">
+      <PolicySection title="Your choices and contact">
         <p>
-          Information is used to provide and secure account features, respond
-          to support requests, maintain the website, operate advertising where
-          enabled, and meet legal obligations. Information is not sold by me.
-        </p>
-      </PolicySection>
-      <PolicySection title="Service providers and international processing">
-        <p>
-          Cloudflare provides the Worker, D1 database, and R2 file-storage
-          infrastructure used by the website. Better Auth runs in the Worker
-          to provide account authentication. Resend delivers newsletter emails.
-          Google provides advertising services. Website hosting and delivery
-          providers may process technical request data. These providers handle
-          information under their own privacy notices and terms.
-        </p>
-      </PolicySection>
-      <PolicySection title="Retention and account deletion">
-        <p>
-          Account and support information is kept while it is needed to provide
-          the relevant features, meet legal obligations, and protect the
-          service. You can request deletion of your account from the account
-          page. Limited copies may remain temporarily in provider backups.
-        </p>
-      </PolicySection>
-      <PolicySection title="Your choices and rights">
-        <p>
-          Depending on where you live, you may have rights to access, correct,
-          delete, or restrict certain personal information. You can manage your
-          account from the <a href={sitePath('/account/security')}>account security page</a> or
-          contact me at <a href="mailto:support@sushilpokharel00.com.np">support@sushilpokharel00.com.np</a>.
-        </p>
-      </PolicySection>
-      <PolicySection title="Children’s privacy and security">
-        <p>
-          The website is not designed to collect personal information from
-          children under 13. Reasonable measures are used to protect information,
-          but no internet transmission or storage method can be guaranteed
-          completely secure.
-        </p>
-      </PolicySection>
-      <PolicySection title="Changes and contact">
-        <p>
-          This policy may be updated as the site or its services change.
-          Questions or privacy requests can be sent to
-          <a href="mailto:support@sushilpokharel00.com.np"> support@sushilpokharel00.com.np</a>.
+          You can change advertising consent in Cookie settings or clear local
+          storage through your browser. For privacy questions, email{' '}
+          <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
         </p>
       </PolicySection>
     </InfoLayout>
@@ -201,121 +193,29 @@ export function ExtensionPrivacyPage({ Header, Footer }) {
       Footer={Footer}
       eyebrow="POKHARELSUITE PRO"
       title="PokharelSuite Pro Privacy Policy"
-      description="A dedicated privacy policy for the PokharelSuite Pro Chrome extension and its account-related website features."
-      updated="December 2, 2026"
+      description="Privacy information for the PokharelSuite Pro browser-extension project."
+      updated="December 4, 2026"
       path="/extension-privacy-policy"
     >
-      <aside className="policy-verification-note" aria-label="Policy verification status">
-        <strong>Implementation status:</strong> This repository does not contain the PokharelSuite Pro
-        Chrome extension package, <code>manifest.json</code>, or extension source. Sections that describe
-        extension behavior are therefore limited to what can be verified here. Items marked as
-        <strong> Developer verification required</strong> must be confirmed before store submission.
-      </aside>
-      <nav className="policy-toc" aria-label="Privacy policy table of contents">
-        <h2>Table of contents</h2>
-        <ol>
-          {[
-            ['introduction', 'Introduction'],
-            ['scope', 'Scope'],
-            ['collect', 'Information we collect'],
-            ['do-not-collect', 'Information we do not collect'],
-            ['downloader', 'Media downloader'],
-            ['converter', 'Media converter'],
-            ['ad-blocker', 'Ad blocker'],
-            ['qr-code', 'QR code generator'],
-            ['utilities', 'Additional utilities'],
-            ['account', 'Account information'],
-            ['permissions', 'Browser permissions'],
-            ['cookies', 'Cookies'],
-            ['analytics', 'Analytics'],
-            ['third-party', 'Third-party services'],
-            ['sharing', 'Sharing and disclosure'],
-            ['retention', 'Storage and retention'],
-            ['security', 'Data security'],
-            ['rights', 'User rights'],
-            ['children', 'Children’s privacy'],
-            ['changes', 'Changes'],
-            ['contact', 'Contact'],
-          ].map(([id, title]) => <li key={id}><a href={`#${id}`}>{title}</a></li>)}
-        </ol>
-      </nav>
-      <div className="policy-effective">
-        <span><strong>Effective date:</strong> December 3, 2026</span>
-        <span><strong>Last updated:</strong> December 3, 2026</span>
-      </div>
-      <PolicySection id="introduction" title="1. Introduction">
-        <p>This Privacy Policy describes the privacy practices applicable to PokharelSuite Pro, developed by Sushil Pokharel and published through the official website <a href="https://sushilpokharel00.com.np">sushilpokharel00.com.np</a>. It is intended to provide a clear account of local and server-side processing for the extension and its account-related features.</p>
+      <p>
+        The extension package and source code are not included in this
+        repository, so this page cannot verify its features, permissions, or
+        data flows. Do not rely on this page as a complete description of
+        extension behavior until those details are independently confirmed.
+      </p>
+      <PolicySection title="Website accounts">
+        <p>
+          This website no longer offers registration, sign-in, user profiles,
+          or account-linked support. Any extension functionality that depends
+          on an account must be considered unavailable unless documented by a
+          separately maintained product.
+        </p>
       </PolicySection>
-      <PolicySection id="scope" title="2. Scope of This Privacy Policy">
-        <p>This policy covers the PokharelSuite Pro extension, including its account section and stated tools. It does not extend to websites you visit, independent third-party applications, or services that operate under their own policies. The extension must use this policy URL: <a href="https://sushilpokharel00.com.np/extension-privacy-policy">https://sushilpokharel00.com.np/extension-privacy-policy</a>.</p>
-      </PolicySection>
-      <PolicySection id="collect" title="3. Information We Collect">
-        <ul>
-          <li><strong>Account information when supplied:</strong> website account features use an email address and optional account profile fields such as name, username, phone number, address, emergency contact, and avatar. Account authentication is provided by Better Auth running in a Cloudflare Worker; related application records are stored in Cloudflare D1. Developer verification is required to confirm whether these fields are used by PokharelSuite Pro itself.</li>
-          <li><strong>Support information:</strong> support requests may include a subject, message, account identifier, email address, and optional attachment.</li>
-          <li><strong>Technical and usage information:</strong> the website may process requested pages and network/hosting information needed to deliver and secure services. Consent-based daily page analytics are described below.</li>
-        </ul>
-      </PolicySection>
-      <PolicySection id="do-not-collect" title="4. Information We Do Not Collect">
-        <ul>
-          <li>This page does not claim that the extension collects information unless the packaged extension implementation and declared permissions confirm it.</li>
-          <li>Account passwords are handled by Better Auth and are not represented here as readable data stored by the website or developer.</li>
-          <li><strong>Developer verification required:</strong> whether the extension collects or stores media files, URLs, QR inputs, browsing history, ad-filter settings, keystrokes, or personal communications.</li>
-        </ul>
-      </PolicySection>
-      <PolicySection id="downloader" title="5. Media Downloader Privacy">
-        <p>The Media Downloader may process a URL or selected media in response to a user action. <strong>Developer verification required:</strong> provide the exact supported sites, whether a URL is sent to a server, whether media is downloaded locally or through an external API, whether metadata or history is retained, and whether source pages can receive the requesting IP address.</p>
-        <p>No server-side or local retention claim is made here until the downloaded implementation is inspected.</p>
-      </PolicySection>
-      <PolicySection id="converter" title="6. Media Converter and File Processing">
-        <p>Media Converter functionality must be disclosed according to actual processing. <strong>Developer verification required:</strong> confirm whether conversion occurs inside the browser, on a server, or in a third-party API; identify supported file types and size limits; identify temporary file locations; and document retention and deletion behavior. This policy makes no automatic-deletion claim.</p>
-      </PolicySection>
-      <PolicySection id="ad-blocker" title="7. Ad Blocker and Browser Permissions">
-        <p>The Ad Blocker may inspect page or network requests only to the extent required to block or reduce unwanted advertising. <strong>Developer verification required:</strong> confirm which filter lists are used, whether requests are proxied or logged, whether browsing data is stored, and whether rule updates contact any third party.</p>
-      </PolicySection>
-      <PolicySection id="qr-code" title="8. QR Code Generator Privacy">
-        <p>The QR Code Generator should process entered text or URLs to create a visual code. <strong>Developer verification required:</strong> confirm whether generation occurs locally and whether inputs are saved, transmitted, logged, or shared with an API. No unsupported “never leaves your browser” statement is made here until verified.</p>
-      </PolicySection>
-      <PolicySection id="utilities" title="9. Additional Utility Tools">
-        <p>Additional utilities are subject to the same principle: no tool may collect or transmit data beyond what is disclosed in its implementation. <strong>Developer verification required:</strong> list every additional tool and its specific inputs, outputs, permissions, storage behavior, network requests, and third-party dependencies.</p>
-      </PolicySection>
-      <PolicySection id="account" title="10. Account Information and Management">
-        <p>If the extension account section is connected to the website account system, Better Auth running in the Cloudflare Worker may manage registration, sign-in, password recovery, session tokens, and account settings. Optional profile data and support messages may be stored in Cloudflare D1 when submitted. Account actions include profile updates, support requests, session sign-out, and account deletion where implemented.</p>
-      </PolicySection>
-      <PolicySection id="permissions" title="11. Browser Permissions and Their Purpose">
-        <p><strong>Developer verification required:</strong> the Chrome extension package and <code>manifest.json</code> are unavailable in this repository. The final store policy and store listing must list every requested permission and host permission and explain its single, feature-related purpose. Examples must not be inferred or invented.</p>
-        <p>Any permission should be enabled or requested only when needed. Broad, unrelated, or unused permissions should be removed before publication.</p>
-      </PolicySection>
-      <PolicySection id="cookies" title="12. Cookies and Similar Technologies">
-        <p>The official website uses local storage for theme and cookie choices and a Better Auth session cookie managed through its Cloudflare Worker. Advertising technologies are loaded only after opt-in. <strong>Developer verification required:</strong> identify any cookies or browser storage used directly by PokharelSuite Pro and distinguish extension storage from website cookies.</p>
-      </PolicySection>
-      <PolicySection id="analytics" title="13. Analytics and Usage Information">
-        <p>Optional website analytics record consent-based daily page visits using a keyed hash derived from the request IP address; the raw address is not presented as stored in the analytics table. They provide aggregate traffic information rather than live-session tracking. PokharelSuite Pro must separately disclose any extension telemetry or usage events; none is verified in this repository.</p>
-      </PolicySection>
-      <PolicySection id="third-party" title="14. Third-Party Services and External APIs">
-        <p>Verified website providers include Cloudflare for Worker, D1 database, and R2 storage infrastructure; Better Auth for account authentication; Resend for newsletter delivery; Google AdSense for optional advertising; and GitHub Pages for website hosting. <strong>Developer verification required:</strong> disclose every media, conversion, ad-filter, QR, account, analytics, update, crash-reporting, or other external service used by the extension, including provider names and relevant processing.</p>
-      </PolicySection>
-      <PolicySection id="sharing" title="15. Data Sharing and Disclosure">
-        <p>Website information is not sold. It may be processed by providers required to operate authentication, hosting, storage, email, support, or consent-based advertising. Extension data sharing is <strong>developer verification required</strong>. Information may be disclosed if legally required, to protect users or the service, or in connection with a lawful transfer, but no claim beyond actual implementation is made here.</p>
-      </PolicySection>
-      <PolicySection id="retention" title="16. Data Storage and Retention">
-        <p>Website account, support, and profile information is retained while needed for the relevant feature, legal obligations, and service protection. Backups may remain temporarily. <strong>Developer verification required:</strong> identify extension storage type and location, account synchronization, downloaded or converted file retention, cache retention, backup behavior, and deletion timelines.</p>
-      </PolicySection>
-      <PolicySection id="security" title="17. Data Security">
-        <p>Reasonable technical and administrative safeguards are used for Cloudflare-hosted website services, including Worker-enforced access controls and secure HTTPS delivery where configured. No system or transmission can be guaranteed completely secure. Extension storage and third-party processing must be documented with their own verified safeguards.</p>
-      </PolicySection>
-      <PolicySection id="rights" title="18. User Rights and Privacy Choices">
-        <p>Users can manage website account details, sign out, request account deletion where available, change cookie choices in Cookie settings, and use browser controls to clear stored data. Depending on location, users may request access, correction, deletion, restriction, or information about processing. Extension permissions and feature settings should be independently configurable where Chrome permits.</p>
-        <p>For a request, contact <a href="mailto:support@sushilpokharel00.com.np">support@sushilpokharel00.com.np</a>.</p>
-      </PolicySection>
-      <PolicySection id="children" title="19. Children’s Privacy">
-        <p>PokharelSuite Pro and the associated website are not intended to knowingly collect personal information from children under 13 (or the applicable local minimum age). If a parent or guardian believes a child has provided personal information, contact the support address for review and deletion requests.</p>
-      </PolicySection>
-      <PolicySection id="changes" title="20. Changes to This Policy">
-        <p>The effective and last-updated dates identify the current policy. Material changes should be posted on this public page and, when appropriate, communicated through the account or extension. Continuing to use a changed service will be governed by the then-current policy.</p>
-      </PolicySection>
-      <PolicySection id="contact" title="21. Contact Information">
-        <p><strong>Developer:</strong> Sushil Pokharel<br /><strong>Website:</strong> <a href="https://sushilpokharel00.com.np">https://sushilpokharel00.com.np</a><br /><strong>Privacy support:</strong> <a href="mailto:support@sushilpokharel00.com.np">support@sushilpokharel00.com.np</a></p>
+      <PolicySection title="Contact">
+        <p>
+          For questions about this policy, email{' '}
+          <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
+        </p>
       </PolicySection>
     </InfoLayout>
   );
@@ -328,66 +228,30 @@ export function DisclaimerPage({ Header, Footer }) {
       Footer={Footer}
       eyebrow="IMPORTANT INFORMATION"
       title="Disclaimer"
-      description="Important information about this website, third-party advertising, and the Android app."
-      updated="November 1, 2026"
+      description="Important information about this personal website and its projects."
+      updated="December 4, 2026"
       path="/disclaimer"
     >
       <PolicySection title="General information">
         <p>
-          Content on this website is provided for general information about
-          Sushil Pokharel, the website, its support features, and the Android
-          app. It is not legal, financial, medical, or other professional
-          advice. Obtain advice from a qualified professional for decisions
-          that require it.
-        </p>
-      </PolicySection>
-      <PolicySection title="Third-party advertising">
-        <p>
-          This site uses Google AdSense. Ads may be selected and delivered by
-          Google or its partners. Their appearance does not mean I endorse or
-          verify an advertiser, product, or service. Advertisers are
-          responsible for their own claims, products, services, and linked
-          pages. Review their terms and privacy information before interacting
-          with them.
-        </p>
-        <p>
-          Ads are separate from the site’s content. Please use the site
-          normally; I do not ask visitors to click ads, and ad clicks are not a
-          way to contact me or obtain support. Report advertising concerns
-          through the appropriate Google controls.
+          Content is provided for general information about Sushil Pokharel
+          and personal projects. It is not professional advice. Verify
+          information independently before relying on it.
         </p>
       </PolicySection>
       <PolicySection title="Third-party services and links">
         <p>
-          The website may link to or rely on services operated by others,
-          including Google, Cloudflare, and Resend. Those services have their own
-          availability, content, terms, and privacy practices. I do not control
-          third-party services and am not responsible for changes to them.
+          External websites and services are operated by others and have their
+          own content, terms, privacy practices, and availability. A link does
+          not imply endorsement.
         </p>
       </PolicySection>
-      <PolicySection title="Android app">
+      <PolicySection title="Availability">
         <p>
-          The Android app packages website content for convenient access.
-          Account, support, and other connected features require an internet
-          connection and may depend on third-party services. The app is not
-          intended for emergency or safety-critical use. Keep a copy of
-          important information outside the app.
-        </p>
-      </PolicySection>
-      <PolicySection title="Availability, accuracy, and liability">
-        <p>
-          I work to keep information useful and current, but do not guarantee
-          that every page is complete, error-free, or available without
-          interruption. To the extent allowed by applicable law, use of this
-          website and app is at your discretion and risk. Nothing here limits
-          rights or liability that cannot legally be excluded.
-        </p>
-      </PolicySection>
-      <PolicySection title="Contact">
-        <p>
-          Questions about this disclaimer? Email{' '}
-          <a href={`mailto:${contactEmail}`}>{contactEmail}</a> or use the{' '}
-          <a href={sitePath('/contact')}>contact page</a>.
+          I work to keep this website useful and current, but do not guarantee
+          uninterrupted access or that every page is error-free. Contact me
+          through the <a href={sitePath('/contact')}>contact page</a> with
+          questions.
         </p>
       </PolicySection>
     </InfoLayout>
@@ -401,7 +265,7 @@ export function ContactPage({ Header, Footer }) {
   useEffect(() => {
     setPageMetadata(
       'Contact | Sushil Pokharel',
-      'Contact Sushil Pokharel with a question about the website, privacy, or Android app.',
+      'Contact Sushil Pokharel in Bhaktapur, Nepal.',
       '/contact',
     );
   }, []);
@@ -418,12 +282,11 @@ export function ContactPage({ Header, Footer }) {
       return;
     }
 
-    const body = `Name: ${name}\nEmail: ${email}\n\n${message}`;
     const emailUrl = new URL(`mailto:${contactEmail}`);
     emailUrl.searchParams.set('subject', subject);
-    emailUrl.searchParams.set('body', body);
+    emailUrl.searchParams.set('body', `Name: ${name}\nEmail: ${email}\n\n${message}`);
     setFallbackUrl(emailUrl.toString());
-    setNotice('Your email app should open with this message. Review and send it there; this form does not send or save your message.');
+    setNotice('Your email app should open with this draft. Review and send it there; the website does not send or save it.');
     void openExternalUrl(emailUrl.toString());
   }
 
@@ -438,25 +301,18 @@ export function ContactPage({ Header, Footer }) {
           <PageIntro
             eyebrow="GET IN TOUCH"
             title="Contact"
-            description="For a general question, privacy request, or app feedback, send a message using the form or email directly."
+            description="Have a question or want to talk about a project? Send me a message."
           />
           <div className="contact-page-layout">
             <section className="contact-card" aria-labelledby="contact-details-title">
               <span className="contact-label">CONTACT DETAILS</span>
               <h2 id="contact-details-title">Sushil Pokharel</h2>
               <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
-              <p>Lokanthali, Bhaktapur, Nepal</p>
-              <p>
-                For private account support, sign in and use the{' '}
-                <a href={sitePath('/support')}>support inbox</a>.
-              </p>
+              <p>Bhaktapur, Nepal</p>
             </section>
             <form className="contact-form info-contact-form" onSubmit={handleSubmit}>
               <h2>Send a message</h2>
-              <p className="form-intro">
-                Submitting prepares an email in your email app. Nothing is sent
-                until you review and send it.
-              </p>
+              <p className="form-intro">Submitting prepares a draft in your email app; nothing is sent until you review and send it.</p>
               <div className="form-field">
                 <label htmlFor="public-contact-name">Your name</label>
                 <input id="public-contact-name" name="name" autoComplete="name" maxLength={100} required />
@@ -475,8 +331,7 @@ export function ContactPage({ Header, Footer }) {
               </div>
               <button className="contact-submit" type="submit">Prepare email</button>
               <p className="form-status" role="status" aria-live="polite">
-                {notice}
-                {fallbackUrl && <> <a href={fallbackUrl}>Open the email draft</a>.</>}
+                {notice}{fallbackUrl && <> <a href={fallbackUrl}>Open the email draft</a>.</>}
               </p>
             </form>
           </div>
@@ -491,8 +346,8 @@ export function AndroidAppPage({ Header, Footer }) {
   useEffect(() => {
     setPageMetadata(
       'Android App | Sushil Pokharel',
-      'Learn what the Sushil Pokharel Android app includes and download the latest APK.',
-      '/android',
+      'Information about the Sushil Pokharel Android website companion.',
+      '/app',
     );
   }, []);
 
@@ -501,23 +356,19 @@ export function AndroidAppPage({ Header, Footer }) {
       Header={Header}
       Footer={Footer}
       eyebrow="ANDROID APP"
-      title="The website on Android"
-      description="A lightweight Android app that packages this website for convenient access on your device."
+      title="Website companion"
+      description="A lightweight Android app for accessing this personal website."
       path="/app"
     >
       <PolicySection title="What the app includes">
         <ul>
-          <li>Access to the website and Terms &amp; Conditions from the installed app.</li>
+          <li>Access to the public website and its information pages.</li>
           <li>Offline access to bundled website pages after installation.</li>
-          <li>Online account, authentication, and support features when connected to the internet.</li>
-          <li>External links and email drafts open through compatible apps on your device.</li>
+          <li>External links and email drafts open through compatible apps.</li>
         </ul>
       </PolicySection>
-      <PolicySection title="Download the Android app">
-        <p>
-          Download the latest Android package from this website. The current
-          website build workflow publishes the APK at the link below.
-        </p>
+      <PolicySection title="Download">
+        <p>The latest APK is published with the website release when available.</p>
         <a
           className="app-download-link android-download-button"
           href={sitePath('/downloads/Sushil-Pokharel.apk')}
@@ -525,248 +376,8 @@ export function AndroidAppPage({ Header, Footer }) {
         >
           Download APK
         </a>
-        <p>
-          This is an APK distributed directly from this website, not an app
-          store listing. Android may ask you to allow installation from your
-          browser or file manager. Only install it if you trust this source.
-          Availability depends on your device and Android version.
-        </p>
-      </PolicySection>
-      <PolicySection title="Privacy and support">
-        <p>
-          The app uses the same account and support services as the website.
-          Review the <a href={sitePath('/privacy')}>Privacy Policy</a> before
-          using connected features. For help, visit{' '}
-          <a href={sitePath('/contact')}>Contact</a> or the signed-in{' '}
-          <a href={sitePath('/support')}>support inbox</a>.
-        </p>
+        <p>This APK is distributed directly from this website, not an app store.</p>
       </PolicySection>
     </InfoLayout>
-  );
-}
-
-export function NewsletterSignup() {
-  const [notice, setNotice] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    if (data.get('company')) return;
-    const email = data.get('email').toString().trim();
-    if (!email) {
-      setNotice('Enter your email address to continue.');
-      return;
-    }
-    setBusy(true);
-    setNotice('');
-    try {
-      const result = await apiRequest('/api/newsletter', {
-        method: 'POST',
-        body: {
-          action: 'subscribe',
-          email,
-          company: data.get('company')?.toString() ?? '',
-          consent: true,
-        },
-      });
-      form.reset();
-      setNotice(result.message || 'Check your email for a confirmation link.');
-    } catch (error) {
-      setNotice(error.message || 'Could not request your subscription. Please try again later.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <section className="newsletter-card" aria-labelledby="newsletter-title">
-      <div>
-        <span className="eyebrow"><span /> OCCASIONAL UPDATES</span>
-        <h2 id="newsletter-title">Get the launch note.</h2>
-        <p>Subscribe for occasional website and platform updates. Confirm your email before the subscription becomes active.</p>
-      </div>
-      <form className="newsletter-form" onSubmit={handleSubmit}>
-        <label htmlFor="newsletter-email">Email address</label>
-        <div className="newsletter-input-row">
-          <input id="newsletter-email" name="email" type="email" autoComplete="email" maxLength={254} required />
-          <button className="app-download-link" type="submit" disabled={busy}>
-            {busy ? 'Sending…' : 'Subscribe'}
-          </button>
-        </div>
-        <label className="newsletter-consent">
-          <input type="checkbox" required />
-          <span>I agree to receive occasional email updates. I can unsubscribe at any time. See the <a href={sitePath('/privacy')}>Privacy Policy</a>.</span>
-        </label>
-        <div className="newsletter-honeypot" aria-hidden="true">
-          <label htmlFor="newsletter-company">Leave this field empty</label>
-          <input id="newsletter-company" name="company" tabIndex={-1} autoComplete="off" />
-        </div>
-        <p className="form-status" role="status" aria-live="polite">{notice}</p>
-      </form>
-    </section>
-  );
-}
-
-export function NewsletterActionPage({ Header, Footer }) {
-  const [state, setState] = useState('ready');
-  const params = new URLSearchParams(window.location.search);
-  const token = params.get('token') ?? '';
-  const action = params.get('action') === 'unsubscribe' ? 'unsubscribe' : 'confirm';
-
-  useEffect(() => {
-    setPageMetadata('Newsletter | Sushil Pokharel', 'Confirm or manage your email update subscription.', '/newsletter');
-    if (!token) setState('invalid');
-  }, [token]);
-
-  async function handleAction() {
-    if (!token) {
-      setState('error');
-      return;
-    }
-    setState('working');
-    try {
-      await apiRequest('/api/newsletter', {
-        method: 'POST',
-        body: { action, token },
-      });
-      setState(action === 'confirm' ? 'confirmed' : 'unsubscribed');
-    } catch (error) {
-      setState('error');
-      setNotice(error.message || 'The newsletter request could not be completed.');
-    }
-  }
-
-  const [notice, setNotice] = useState('');
-  const message = {
-    ready: action === 'confirm' ? 'Confirm your email subscription' : 'Unsubscribe from email updates',
-    working: 'Updating your subscription…',
-    confirmed: 'Your email subscription is confirmed.',
-    unsubscribed: 'You have been unsubscribed.',
-    invalid: 'This subscription link is missing or invalid.',
-    error: notice || 'This link may have expired. Request a new subscription link or contact support.',
-  }[state];
-
-  return (
-    <>
-      <Header />
-      <main id="main-content" className="auth-page" tabIndex="-1">
-        <section className="auth-card" aria-live="polite">
-          <span className="auth-eyebrow">EMAIL PREFERENCES</span>
-          <h1>Newsletter</h1>
-          <p className="auth-description">{message}</p>
-          {['ready', 'error'].includes(state) && (
-            <button className="auth-submit" type="button" onClick={handleAction}>
-              {state === 'error' ? 'Try again' : action === 'confirm' ? 'Confirm subscription' : 'Unsubscribe'}
-            </button>
-          )}
-          {state === 'working' && <p role="status">{message}</p>}
-          <a className="auth-home-link" href={sitePath('/')}>Return to website</a>
-        </section>
-      </main>
-      <Footer />
-    </>
-  );
-}
-
-export function PublicPostsPage({ Header, Footer }) {
-  const [posts, setPosts] = useState([]);
-  const [state, setState] = useState('loading');
-
-  useEffect(() => {
-    setPageMetadata(
-      'Community posts | Sushil Pokharel',
-      'Read posts approved for publication by the site administrator.',
-      '/posts',
-    );
-    let active = true;
-    apiRequest('/api/posts')
-      .then((data) => {
-        if (!active) return;
-        setPosts(data);
-        setState('ready');
-      })
-      .catch(() => {
-        if (active) setState('error');
-      });
-    return () => { active = false; };
-  }, []);
-
-  return (
-    <InfoLayout
-      Header={Header}
-      Footer={Footer}
-      eyebrow="COMMUNITY"
-      title="Published posts"
-      description="Posts submitted by users and approved by the site administrator."
-      path="/posts"
-    >
-      {state === 'loading' && null}
-      {state === 'error' && <p role="alert">Published posts could not be loaded. Please try again later.</p>}
-      {state === 'ready' && posts.length === 0 && <p>There are no published posts yet.</p>}
-      {posts.map((post) => (
-        <PolicySection key={post.id} title={post.title}>
-          {post.featured && <p className="post-featured-label">Featured post</p>}
-          {post.category && <p className="post-category-label">{post.category}</p>}
-          <p className="public-post-content">{post.content}</p>
-          <p className="info-updated">Updated {new Date(post.updated_at).toLocaleDateString()}</p>
-        </PolicySection>
-      ))}
-    </InfoLayout>
-  );
-}
-
-export function HomeContent() {
-  const [siteSettings, setSiteSettings] = useState({
-    is_maintenance: true,
-    maintenance_title: 'We’re making improvements.',
-    maintenance_message: 'The website is temporarily under maintenance while I prepare updated project information, account tools, and app resources.',
-    site_name: 'Sushil Pokharel',
-    site_description: 'Website information, account and support tools, policies, and Android app details from Sushil Pokharel in Bhaktapur, Nepal.',
-  });
-  const [settingsWarning, setSettingsWarning] = useState('');
-
-  useEffect(() => {
-    setPageMetadata(
-      `${siteSettings.site_name} | Home`,
-      siteSettings.site_description,
-      '/',
-    );
-  }, [siteSettings.site_description, siteSettings.site_name]);
-
-  useEffect(() => {
-    let active = true;
-    apiRequest('/api/settings')
-      .then((data) => {
-        if (!active) return;
-        setSiteSettings(data);
-      })
-      .catch((error) => {
-        console.error('Could not load website settings.', error);
-        if (active) setSettingsWarning('The latest website status is temporarily unavailable; the default status is shown.');
-      });
-    return () => { active = false; };
-  }, []);
-
-  return (
-    <main id="main-content" className="home-content" tabIndex="-1">
-      <section className="home-intro" aria-labelledby="home-title">
-        <div className="home-intro-inner">
-          <span className="eyebrow"><span /> {siteSettings.is_maintenance ? 'WEBSITE STATUS' : 'NOW OPEN'} · BHAKTAPUR, NEPAL</span>
-          <span className="home-status-pill">{siteSettings.is_maintenance ? 'Website refresh in progress' : 'Website is open'}</span>
-          <h1 id="home-title">{siteSettings.maintenance_title}</h1>
-          <p>
-            {siteSettings.maintenance_message} Essential information, account
-            tools, and support remain available here.
-          </p>
-          {settingsWarning && <p className="maintenance-settings-warning" role="status">{settingsWarning}</p>}
-          <div className="home-quick-links">
-            <a className="app-download-link" href={sitePath('/app')}>Explore the Android app</a>
-            <a className="home-secondary-link" href={sitePath('/status')}>View live status</a>
-          </div>
-        </div>
-      </section>
-    </main>
   );
 }

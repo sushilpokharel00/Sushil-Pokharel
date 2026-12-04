@@ -46,12 +46,11 @@ export default function CookieConsent({ preferences, onSave, error }) {
       {!preferences && !settingsOpen && (
         <section className="cookie-consent-banner" aria-label="Privacy and cookie choices">
           <div className="cookie-consent-copy">
-            <span className="auth-eyebrow">YOUR PRIVACY</span>
+            <span className="eyebrow"><span /> YOUR PRIVACY</span>
             <h2>Choose your privacy settings</h2>
             <p>
-              Essential storage keeps sign-in working. Optional analytics and
-              advertising stay off unless you allow them. Change your choices
-              any time in Cookie settings.
+              Essential storage remembers your choices. Advertising stays off
+              unless you allow it. Change your choice any time in Cookie settings.
             </p>
             {error && <p className="cookie-consent-error" role="alert">{error}</p>}
           </div>
@@ -65,7 +64,7 @@ export default function CookieConsent({ preferences, onSave, error }) {
             <button
               type="button"
               className="cookie-consent-primary"
-              onClick={() => save({ essential: true, analytics: true, advertising: true })}
+              onClick={() => save({ essential: true, advertising: true })}
             >
               Allow all
             </button>
@@ -91,28 +90,16 @@ export default function CookieConsent({ preferences, onSave, error }) {
           <section className="cookie-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="cookie-settings-title">
             <h2 id="cookie-settings-title" ref={dialogTitle} tabIndex={-1}>Cookie and site-data settings</h2>
             <p>
-              Choose which optional technologies this site may use. Your
-              essential sign-in and security storage is always enabled.
+              Choose whether this site may load optional advertising technologies.
+              Essential storage remembers your choices.
             </p>
             <div className="cookie-category">
               <div>
                 <strong>Essential storage</strong>
-                <span>Required for account sessions, security, and remembering this choice.</span>
+                <span>Remembers your theme and cookie choices.</span>
               </div>
               <input type="checkbox" checked disabled aria-label="Essential storage is always on" />
             </div>
-            <label className="cookie-category" htmlFor="cookie-analytics">
-              <span>
-                <strong>Privacy-preserving analytics</strong>
-                <span>Allow daily, aggregated page-visit counts with no raw IP stored.</span>
-              </span>
-              <input
-                id="cookie-analytics"
-                type="checkbox"
-                checked={draft.analytics}
-                onChange={(event) => updateDraft('analytics', event.target.checked)}
-              />
-            </label>
             <label className="cookie-category" htmlFor="cookie-advertising">
               <span>
                 <strong>Advertising technologies</strong>
